@@ -25,7 +25,7 @@
     <joystick>8-way</joystick>
     <special_controls></special_controls>
     <num_buttons>1</num_buttons>
-    <buttons names="Fire,Not Used,Not Used,Not Used,Coin,Start 1P,Start 2P,Pause,Not Used,Not Used,Not Used" default="A,B,X,Y,Select,Start,R,L"/>
+    <buttons names="Fire,-,-,-,Coin,Start 1P,Start 2P,Pause,-,-,-" default="A,Select,Start,R,L"/>
 
     <switches default="FF,7F">
         <dip name="Unknown" bits="0" ids="Off,On" values="1,0"/>
@@ -43,7 +43,7 @@
         <dip name="Stop at Junctions" bits="15" ids="No,Yes" values="1,0"/>
     </switches>
 
-    <!-- Index 0: 8K ROM banks (rtl/konami82_board.sv), PROMs at their window address in rtl/boards/timeplt_board.sv -->
+    <!-- Index 0: ROM -->
     <rom index="0" md5="none" zip="psurge.zip">
         <part crc="05f9ba12" name="p1"/>
         <part crc="3ff41576" name="p2"/>
@@ -60,7 +60,7 @@
         <part crc="f7b7663e" name="timeplt.e12"/>
     </rom>
 
-    <!-- Index 1: board variant, flags, input map, ROM bank map (see Arcade-Konami82.sv) -->
+    <!-- Index 1: Config -->
     <rom index="1">
         <part>
             03 10 00 00 FF FF FF FF 7F FF 80 80 80 00 01 80
@@ -72,7 +72,7 @@
         </part>
     </rom>
 
-    <!-- Index 3: hiscore config (MAME hiscore.dat), index 4: saved scores -->
+    <!-- Index 3: Hiscore -->
     <rom index="3" md5="none">
         <part>
             03 30 C0 00 00 FF 00 02 00 02 00 01 11 11 00 00
@@ -80,6 +80,7 @@
             00 00 B0 80 00 50 31 FF
         </part>
     </rom>
+    <!-- Index 4: NVRAM -->
     <rom index="4"></rom>
     <nvram index="4" size="86"></nvram>
 
