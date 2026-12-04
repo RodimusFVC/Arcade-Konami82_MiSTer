@@ -113,6 +113,9 @@ wire [19:0] sdr_addr;
 wire  [7:0] sdr_data;
 wire        sdr_busy;
 wire        sdr_ioctl_wait;
+wire        ddr_wait, ddr_en, ddr_rdy;          // ddr_rom (DDR3 index-0 mirror, byte port for the main CPU programs)
+wire [24:0] ddr_a;
+wire  [7:0] ddr_q;
 wire [15:0] hs_address;
 wire  [7:0] hs_data_in;
 wire  [7:0] hs_data_out;
@@ -120,6 +123,10 @@ wire        hs_write_enable;
 wire        hs_access_read;
 wire        hs_access_write;
 wire        hs_pause;
+wire        hs_upload_req, nv_upload_req;
+wire  [7:0] hs_din, nv_din, nv_q;
+wire [10:0] nv_a;
+wire        nv_game = game_flags2[1];      // index 1 byte 3 bit 1: the board's battery RAM is the .nvm
 wire        hs_configured;
 wire vert_view = game_vert & ~status[12];
 
@@ -194,7 +201,7 @@ hps_io #(.CONF_STR(CONF_STR)) hps_io
 	.ioctl_dout(ioctl_dout),
 	.ioctl_din(ioctl_din),
 	.ioctl_index(ioctl_index),
-	.ioctl_wait(sdr_ioctl_wait | art_wait),
+	.ioctl_wait(sdr_ioctl_wait | art_wait | ddr_wait),
 
 	.joystick_0(joystick_0),
 	.joystick_1(joystick_1),
@@ -343,7 +350,7 @@ pause #(8,8,8,20) pause
 	.*,
 	.clk_sys(CLK_SYS),
 	.user_button(m_pause),
-	.pause_request(hs_pause),
+	.pause_request(hs_pause & ~nv_game),
 	.options(~status[20:19])
 );
 
@@ -358,7 +365,8 @@ wire [31:0] art_fb_base;
 wire  [7:0] art_burstcnt, art_be;
 wire [28:0] art_addr;
 wire [63:0] art_din;
-wire        art_rd, art_we, art_clk;
+wire        art_rd, art_we, art_clk, art_busy, art_dout_ready;
+wire [63:0] art_dout;
 artwork #(.IDX(8'd5)) artwork
 (
 	.clk(CLK_SYS),
@@ -372,8 +380,8 @@ artwork #(.IDX(8'd5)) artwork
 	.hs_out(hs), .vs_out(vs), .hblank_out(hblank), .vblank_out(vblank), .rgb_out({r, g, b}),
 	.running(art_run), .ddr_owner(art_ddr), .canvas_w(art_cw), .canvas_h(art_ch),
 	.fb_base(art_fb_base), .fb_vbl(FB_VBL),
-	.DDRAM_CLK(art_clk), .DDRAM_BUSY(DDRAM_BUSY), .DDRAM_BURSTCNT(art_burstcnt), .DDRAM_ADDR(art_addr),
-	.DDRAM_DOUT(DDRAM_DOUT), .DDRAM_DOUT_READY(DDRAM_DOUT_READY), .DDRAM_RD(art_rd),
+	.DDRAM_CLK(art_clk), .DDRAM_BUSY(art_busy), .DDRAM_BURSTCNT(art_burstcnt), .DDRAM_ADDR(art_addr),
+	.DDRAM_DOUT(art_dout), .DDRAM_DOUT_READY(art_dout_ready), .DDRAM_RD(art_rd),
 	.DDRAM_DIN(art_din), .DDRAM_BE(art_be), .DDRAM_WE(art_we)
 );
 assign art_fb = art_run & ~direct_video;
@@ -394,7 +402,7 @@ screen_rotate screen_rotate
 	.*,
 	.FB_EN(sr_fb_en), .FB_FORMAT(sr_fb_format), .FB_WIDTH(sr_fb_w), .FB_HEIGHT(sr_fb_h),
 	.FB_BASE(sr_fb_base), .FB_STRIDE(sr_fb_stride),
-	.DDRAM_CLK(sr_clk), .DDRAM_BURSTCNT(sr_burstcnt), .DDRAM_ADDR(sr_addr), .DDRAM_DIN(sr_din),
+	.DDRAM_CLK(sr_clk), .DDRAM_BUSY(1'b0), .DDRAM_BURSTCNT(sr_burstcnt), .DDRAM_ADDR(sr_addr), .DDRAM_DIN(sr_din),
 	.DDRAM_BE(sr_be), .DDRAM_WE(sr_we), .DDRAM_RD(sr_rd)
 );
 
@@ -404,15 +412,41 @@ assign FB_WIDTH  = art_fb ? art_cw    : sr_fb_w;
 assign FB_HEIGHT = art_fb ? art_ch    : sr_fb_h;
 assign FB_BASE   = art_fb ? art_fb_base : sr_fb_base;
 assign FB_STRIDE = art_fb ? 14'd8192  : sr_fb_stride;
-assign DDRAM_CLK      = CLK_SYS;
-assign DDRAM_BURSTCNT = art_ddr ? art_burstcnt : sr_burstcnt;
-assign DDRAM_ADDR     = art_ddr ? art_addr : sr_addr;
-assign DDRAM_DIN      = art_ddr ? art_din : sr_din;
-assign DDRAM_BE       = art_ddr ? art_be : sr_be;
-assign DDRAM_WE       = art_ddr ? art_we : sr_we;
-assign DDRAM_RD       = art_ddr ? art_rd : sr_rd;
+// ddr_rom (master): every index-0 byte mirrored to DDR3 during the download; its byte port serves the main CPU programs
+// of the Hyper Sports, Jail Break and Finalizer boards and Mr. Goemon's banked ROM (index 0 0x40000-0x4FFFF).
+// ddr_arb (master, single-clock mode) shares the DDRAM port between ddr_rom, the artwork and screen_rotate, game reads
+// first; RWIN_G = CHUNK keeps a CPU fetch waiting behind one artwork chunk at most.
+wire        g_rd, g_we, g_busy, g_dout_ready;
+wire [63:0] g_dout, g_din;
+wire  [7:0] g_burstcnt, g_be;
+wire [28:0] g_addr;
+ddr_rom ddr_rom
+(
+	.clk(CLK_SYS),
+	.ioctl_download(ioctl_download), .ioctl_wr0(ioctl_wr & (ioctl_index == 8'd0)), .ioctl_addr(ioctl_addr),
+	.ioctl_dout(ioctl_dout), .ioctl_wait(ddr_wait),
+	.row_req(1'b0), .row_addr(25'd0), .row_q(), .row_rdy(),
+	.byte_en(ddr_en), .byte_addr(ddr_a), .byte_q(ddr_q), .byte_rdy(ddr_rdy),
+	.sr_we(1'b0), .sr_addr(29'd0), .sr_din(64'd0), .sr_be(8'd0),
+	.DDRAM_CLK(), .DDRAM_BUSY(g_busy), .DDRAM_BURSTCNT(g_burstcnt), .DDRAM_ADDR(g_addr),
+	.DDRAM_DOUT(g_dout), .DDRAM_DOUT_READY(g_dout_ready), .DDRAM_RD(g_rd), .DDRAM_DIN(g_din),
+	.DDRAM_BE(g_be), .DDRAM_WE(g_we)
+);
 
-arcade_video #(256,24) arcade_video
+ddr_arb #(.SAME_CLK(1'b1), .CHUNK(8), .RWIN(64), .RWIN_G(8), .G_HOLD(4096), .SDEPTH(8)) ddr_arb
+(
+	.clk(CLK_SYS), .clk_sys(CLK_SYS),
+	.sr_we(sr_we & ~art_fb), .sr_addr(sr_addr), .sr_din(sr_din), .sr_be(sr_be),
+	.g_rd(g_rd), .g_we(g_we), .g_addr(g_addr), .g_din(g_din), .g_be(g_be),
+	.g_busy(g_busy), .g_dout(g_dout), .g_dout_ready(g_dout_ready),
+	.a_rd(art_rd), .a_we(art_we), .a_burstcnt(art_burstcnt), .a_addr(art_addr), .a_din(art_din), .a_be(art_be),
+	.a_busy(art_busy), .a_dout(art_dout), .a_dout_ready(art_dout_ready),
+	.DDRAM_CLK(DDRAM_CLK), .DDRAM_BUSY(DDRAM_BUSY), .DDRAM_BURSTCNT(DDRAM_BURSTCNT), .DDRAM_ADDR(DDRAM_ADDR),
+	.DDRAM_DOUT(DDRAM_DOUT), .DDRAM_DOUT_READY(DDRAM_DOUT_READY), .DDRAM_RD(DDRAM_RD), .DDRAM_DIN(DDRAM_DIN),
+	.DDRAM_BE(DDRAM_BE), .DDRAM_WE(DDRAM_WE)
+);
+
+arcade_video #(288,24) arcade_video   // widest board line: Mega Zone, Finalizer 288
 (
 	.*,
 
@@ -448,6 +482,7 @@ konami82_dispatcher board
 	.ioctl_addr(ioctl_addr),
 	.ioctl_dout(ioctl_dout),
 	.ioctl_wr0(ioctl_wr & (ioctl_index == 8'd0)),
+	.nv_dl(ioctl_wr & (ioctl_index == 8'd4) & nv_game), .nv_a(nv_a), .nv_q(nv_q),
 
 	.crt_flip(status[22]),
 	.h_adj(status[40:37]),
@@ -472,7 +507,9 @@ konami82_dispatcher board
 	.hs_address(hs_address),
 	.hs_data_in(hs_data_in),
 	.hs_data_out(hs_data_out),
-	.hs_write(hs_write_enable)
+	.hs_write(hs_write_enable),
+
+	.ddr_en(ddr_en), .ddr_a(ddr_a), .ddr_q(ddr_q), .ddr_rdy(ddr_rdy)
 );
 
 wire       rd_auto = (status[36:34] == 3'd0);
@@ -545,6 +582,7 @@ sdramclk_ddr
 
 hiscore #(
 	.HS_ADDRESSWIDTH(16),
+	.HS_SCOREWIDTH(9),		// 512-byte save buffer: Super Basketball's hiscore.dat ranges total 414 bytes
 	.CFG_ADDRESSWIDTH(4),
 	.CFG_LENGTHWIDTH(2)
 ) hi (
@@ -556,12 +594,30 @@ hiscore #(
 	.data_from_ram(hs_data_out),
 	.data_to_ram(hs_data_in),
 	.data_from_hps(ioctl_dout),
-	.data_to_hps(ioctl_din),
+	.data_to_hps(hs_din),
+	.ioctl_upload_req(hs_upload_req),
+	.reset(reset | nv_game),
+	.OSD_STATUS(OSD_STATUS & ~nv_game),
 	.ram_write(hs_write_enable),
 	.ram_intent_read(hs_access_read),
 	.ram_intent_write(hs_access_write),
 	.pause_cpu(hs_pause),
 	.configured(hs_configured)
 );
+
+// Battery RAM save (Track & Field). The download loads the board RAM directly (dispatcher nv_dl); nvram.v only
+// extracts / uploads. Its CPU hold stays unconnected (the RAM is dual-port); the change mask index is unused.
+reg [1:0] nv_run = 2'b00;
+always @(posedge CLK_SYS) nv_run <= {nv_run[0], ~reset & nv_game};
+nvram #(.DUMPWIDTH(11), .CONFIGINDEX(8'd6), .DUMPINDEX(8'd4)) nv
+(
+	.clk(CLK_SYS), .paused(pause_cpu), .reset(reset | ~nv_game), .autosave(status[21]),
+	.ioctl_upload(ioctl_upload), .ioctl_upload_req(nv_upload_req), .ioctl_download(ioctl_download),
+	.ioctl_wr(ioctl_wr), .ioctl_addr(ioctl_addr), .ioctl_index(ioctl_index), .ioctl_din(nv_din),
+	.ioctl_dout(ioctl_dout), .OSD_STATUS(OSD_STATUS & nv_run[1]),
+	.nvram_address(nv_a), .nvram_data_out(nv_q), .pause_cpu()
+);
+assign ioctl_din        = nv_game ? nv_din : hs_din;
+assign ioctl_upload_req = nv_game ? nv_upload_req : hs_upload_req;
 
 endmodule

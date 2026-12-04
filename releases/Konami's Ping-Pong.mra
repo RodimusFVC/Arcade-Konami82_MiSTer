@@ -1,0 +1,79 @@
+<misterromdescription>
+    <name>Konami's Ping-Pong</name>
+    <region>World</region>
+    <homebrew>no</homebrew>
+    <bootleg>no</bootleg>
+    <version></version>
+    <alternative></alternative>
+    <platform></platform>
+    <series>Konami's Ping-Pong</series>
+    <year>1985</year>
+    <manufacturer>Konami</manufacturer>
+    <category>Sports</category>
+
+    <setname>pingpong</setname>
+    <parent>pingpong</parent>
+    <mameversion>0289</mameversion>
+    <rbf>Konami82</rbf>
+    <about></about>
+
+    <resolution>15kHz</resolution>
+    <rotation>horizontal</rotation>
+    <flip>yes</flip>
+
+    <players>2 (alternating)</players>
+    <joystick>8-way</joystick>
+    <special_controls></special_controls>
+    <num_buttons>4</num_buttons>
+    <buttons names="Fire,Button 2,Button 3,Button 4,Coin,Start 1P,Start 2P,Pause,-,-,-" default="A,B,X,Y,Select,Start,R,L"/>
+
+    <switches default="FF,FF,FA">
+        <dip name="Service Mode" bits="2" ids="Off,On" values="1,0"/>
+        <dip name="Coin B" bits="8,11" ids="4C/1C,3C/1C,2C/1C,3C/2C,4C/3C,1C/1C,3C/4C,2C/3C,1C/2C,2C/5C,1C/3C,1C/4C,1C/5C,1C/6C,1C/7C,Free Play" values="4,10,1,2,8,15,12,14,7,6,11,3,13,5,9,0"/>
+        <dip name="Coin A" bits="12,15" ids="4C/1C,3C/1C,2C/1C,3C/2C,4C/3C,1C/1C,3C/4C,2C/3C,1C/2C,2C/5C,1C/3C,1C/4C,1C/5C,1C/6C,1C/7C,Free Play" values="4,10,1,2,8,15,12,14,7,6,11,3,13,5,9,0"/>
+        <dip name="Demo Sounds" bits="16" ids="Off,On" values="1,0"/>
+        <dip name="Difficulty" bits="17,18" ids="Easy,Normal,Difficult,Very Difficult" values="3,1,2,0"/>
+    </switches>
+
+    <!-- Index 0: ROM -->
+    <rom index="0" md5="none" zip="pingpong.zip">
+        <part crc="18552f8f" name="555_e04.7a" offset="0x0" length="0x2000"/>
+        <part crc="18552f8f" name="555_e04.7a" offset="0x2000" length="0x2000"/>
+        <part crc="ae5f01e8" name="555_e03.6a" offset="0x0" length="0x2000"/>
+        <part crc="ae5f01e8" name="555_e03.6a" offset="0x2000" length="0x2000"/>
+        <part crc="33c687e0" name="555_e02.12c"/>
+        <part crc="d1d6f090" name="555_e01.7h"/>
+        <part repeat="0x18000">00</part>
+        <part crc="3e04f06e" name="555e06.3j"/>
+        <part crc="8456046a" name="555e05.5h"/>
+        <part crc="09d96b08" name="555e07.11j"/>
+    </rom>
+
+    <!-- Index 1: Config -->
+    <rom index="1">
+        <part>
+            11 00 00 00 FF FF FF FF FA FF 00 80 80 01 02 80
+            00 00 00 14 13 16 12 11 0D 0E 0F 10 05 06 07 08
+            00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+            00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+            04 05 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+            F2 F2 F2 F2 F0 F1 FF FF FF FF FF FF FF FF FF FF
+        </part>
+    </rom>
+
+    <!-- Index 3: Hiscore -->
+    <rom index="3" md5="none">
+        <part>
+            06 6D E0 00 00 FF 00 02 00 02 00 01 11 11 00 00
+            00 00 94 B1 00 3C 02 23
+            00 00 94 9E 00 03 02 00
+            00 00 84 6D 00 06 10 00
+        </part>
+    </rom>
+    <!-- Index 4: NVRAM -->
+    <rom index="4"></rom>
+    <nvram index="4" size="69"></nvram>
+
+    <remark>Konami's Ping-Pong</remark>
+    <mratimestamp>20261015000000</mratimestamp>
+</misterromdescription>

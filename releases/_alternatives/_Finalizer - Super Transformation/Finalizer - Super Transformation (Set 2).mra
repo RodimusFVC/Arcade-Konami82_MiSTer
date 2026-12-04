@@ -1,0 +1,99 @@
+<misterromdescription>
+    <name>Finalizer: Super Transformation (Set 2)</name>
+    <region>World</region>
+    <homebrew>no</homebrew>
+    <bootleg>no</bootleg>
+    <version></version>
+    <alternative></alternative>
+    <platform></platform>
+    <series>Finalizer</series>
+    <year>1985</year>
+    <manufacturer>Konami</manufacturer>
+    <category>Shooter</category>
+
+    <setname>finalizra</setname>
+    <parent>finalizr</parent>
+    <mameversion>0289</mameversion>
+    <rbf>Konami82</rbf>
+    <about></about>
+
+    <resolution>15kHz</resolution>
+    <rotation>vertical (cw)</rotation>
+    <flip>yes</flip>
+
+    <players>2 (alternating)</players>
+    <joystick>8-way</joystick>
+    <special_controls></special_controls>
+    <num_buttons>2</num_buttons>
+    <buttons names="Fire,Button 2,-,-,Coin,Start 1P,Start 2P,Pause,-,-,-" default="A,B,Select,Start,R,L"/>
+
+    <switches default="FF,7A,FF">
+        <dip name="Coin A" bits="0,3" ids="4C/1C,3C/1C,2C/1C,3C/2C,4C/3C,1C/1C,3C/4C,2C/3C,1C/2C,2C/5C,1C/3C,1C/4C,1C/5C,1C/6C,1C/7C,Free Play" values="2,5,8,4,1,15,3,7,14,6,13,12,11,10,9,0"/>
+        <dip name="Coin B" bits="4,7" ids="4C/1C,3C/1C,2C/1C,3C/2C,4C/3C,1C/1C,3C/4C,2C/3C,1C/2C,2C/5C,1C/3C,1C/4C,1C/5C,1C/6C,1C/7C,No Coin B" values="2,5,8,4,1,15,3,7,14,6,13,12,11,10,9,0"/>
+        <dip name="Lives" bits="8,9" ids="2,3,4,7" values="3,2,1,0"/>
+        <dip name="Cabinet" bits="10" ids="Upright,Cocktail"/>
+        <dip name="Demo Sounds" bits="15" ids="Off,On" values="1,0"/>
+        <dip name="Bonus Life" bits="11,12" ids="20000 100000,30000 150000,20000,30000" values="3,2,1,0"/>
+        <dip name="Flip Screen" bits="16" ids="Off,On" values="1,0"/>
+        <dip name="Controls" bits="17" ids="Single,Dual" values="1,0"/>
+        <dip name="Service Mode" bits="18" ids="Off,On" values="1,0"/>
+    </switches>
+
+    <!-- Index 0: ROM -->
+    <rom index="0" md5="none" zip="finalizra.zip|finalizr.zip">
+        <part crc="c056d710" name="523h04.5e" offset="0x0" length="0x2000"/>
+        <part crc="c056d710" name="523h04.5e" offset="0x2000" length="0x2000"/>
+        <part crc="ae0d0f76" name="523h05.6e" offset="0x0" length="0x2000"/>
+        <part crc="ae0d0f76" name="523h05.6e" offset="0x2000" length="0x2000"/>
+        <part crc="d2db9689" name="523h06.7e" offset="0x0" length="0x2000"/>
+        <part crc="d2db9689" name="523h06.7e" offset="0x2000" length="0x2000"/>
+        <part crc="50e512ba" name="523h07.5f" offset="0x0" length="0x2000"/>
+        <part crc="50e512ba" name="523h07.5f" offset="0x2000" length="0x2000"/>
+        <part crc="79f44e17" name="523h08.6f" offset="0x0" length="0x2000"/>
+        <part crc="79f44e17" name="523h08.6f" offset="0x2000" length="0x2000"/>
+        <part crc="8896dc85" name="523h09.7f" offset="0x0" length="0x2000"/>
+        <part crc="8896dc85" name="523h09.7f" offset="0x2000" length="0x2000"/>
+        <part crc="5459ab95" name="snd01_715-057p.8a"/>
+        <part repeat="0x1800">00</part>
+        <part repeat="0x8000">00</part>
+        <part crc="ec15dd15" name="523h10.2f"/>
+        <part repeat="0xE0">00</part>
+        <part crc="54be2e83" name="523h11.3f"/>
+        <part repeat="0x1E0">00</part>
+        <part crc="4e0647a0" name="523h13.11f"/>
+        <part crc="53166a2a" name="523h12.10f"/>
+        <part repeat="0x21B00">00</part>
+        <part crc="7d464e5c" name="1.9c"/>
+        <part crc="383dc94e" name="2.12c"/>
+        <part crc="ce177f6e" name="3.13c"/>
+    </rom>
+
+    <!-- Index 1: Config -->
+    <rom index="1">
+        <part>
+            19 90 00 00 FF FF FF FF 7A FF 80 80 80 00 01 02
+            11 12 16 13 14 00 00 00 03 04 01 02 05 06 00 00
+            0B 0C 09 0A 0D 0E 00 00 00 00 00 00 00 00 00 00
+            00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+            00 00 00 00 00 00 06 00 00 00 00 0C 06 00 00 00
+            A2 A2 A2 A2 A2 A2 C6 C6 C6 C6 C6 C6 BF FF FF FF
+        </part>
+    </rom>
+
+    <!-- Index 3: Hiscore -->
+    <rom index="3" md5="none">
+        <part>
+            0C F4 80 00 00 FF 00 02 00 02 00 01 11 11 00 00
+            00 00 3C 08 00 01 00 00
+            00 00 3C 09 00 01 02 02
+            00 00 3C 0A 00 02 00 00
+            00 00 3B C0 00 27 00 12
+        </part>
+    </rom>
+    <!-- Index 4: NVRAM -->
+    <rom index="4"></rom>
+    <nvram index="4" size="43"></nvram>
+
+    <remark>Finalizer: Super Transformation (Set 2) (Konami)</remark>
+    <mratimestamp>20261015000000</mratimestamp>
+</misterromdescription>

@@ -1,0 +1,80 @@
+<misterromdescription>
+    <name>Super Basketball (Version E, Encrypted)</name>
+    <region>World</region>
+    <homebrew>no</homebrew>
+    <bootleg>no</bootleg>
+    <version></version>
+    <alternative></alternative>
+    <platform></platform>
+    <series>Super Basketball</series>
+    <year>1984</year>
+    <manufacturer>Konami</manufacturer>
+    <category>Sports</category>
+
+    <setname>sbaskete</setname>
+    <parent>sbasketb</parent>
+    <mameversion>0289</mameversion>
+    <rbf>Konami82</rbf>
+    <about></about>
+
+    <resolution>15kHz</resolution>
+    <rotation>vertical (cw)</rotation>
+    <flip>yes</flip>
+
+    <players>2 (alternating)</players>
+    <joystick>8-way</joystick>
+    <special_controls></special_controls>
+    <num_buttons>3</num_buttons>
+    <buttons names="Fire,Button 2,Button 3,-,Coin,Start 1P,Start 2P,Pause,-,-,-" default="A,B,X,Select,Start,R,L"/>
+
+    <switches default="FF,60">
+        <dip name="Coin A" bits="0,3" ids="4C/1C,3C/1C,2C/1C,3C/2C,4C/3C,1C/1C,3C/4C,2C/3C,1C/2C,2C/5C,1C/3C,1C/4C,1C/5C,1C/6C,1C/7C,Free Play" values="2,5,8,4,1,15,3,7,14,6,13,12,11,10,9,0"/>
+        <dip name="Coin B" bits="4,7" ids="4C/1C,3C/1C,2C/1C,3C/2C,4C/3C,1C/1C,3C/4C,2C/3C,1C/2C,2C/5C,1C/3C,1C/4C,1C/5C,1C/6C,1C/7C,Free Play" values="2,5,8,4,1,15,3,7,14,6,13,12,11,10,9,0"/>
+        <dip name="Game Time" bits="8,9" ids="30,40,50,60" values="3,1,2,0"/>
+        <dip name="Cabinet" bits="10" ids="Upright,Cocktail"/>
+        <dip name="Starting Score" bits="11" ids="70-78,100-115" values="1,0"/>
+        <dip name="Ranking" bits="12" ids="Data Remaining,Data Initialized"/>
+        <dip name="Difficulty" bits="13,14" ids="Easy,Medium,Hard,Hardest" values="3,2,1,0"/>
+        <dip name="Demo Sounds" bits="15" ids="Off,On" values="1,0"/>
+    </switches>
+
+    <!-- Index 0: ROM -->
+    <rom index="0" md5="none" zip="sbaskete.zip|sbasketb.zip">
+        <part crc="7e2f5bb2" name="405e06.14g"/>
+        <part crc="963a44f9" name="405e07.16g"/>
+        <part crc="63901deb" name="405e08.17g"/>
+        <part crc="e1873677" name="405e09.19g"/>
+        <part crc="824815e8" name="405e10.20g"/>
+        <part crc="dca9b447" name="405e11.22g"/>
+        <part crc="32ea5b71" name="405e05.14j"/>
+        <part crc="7abf3087" name="405e04.13j"/>
+        <part crc="9c6fcdcd" name="405e03.11j"/>
+        <part crc="0f145648" name="405e02.10j"/>
+        <part crc="6a27f1b1" name="405e01.9j"/>
+        <part crc="e02c54da" name="405e12.22f" offset="0x0" length="0x2000"/>
+        <part crc="e02c54da" name="405e12.22f" offset="0x2000" length="0x2000"/>
+        <part crc="1ec7458b" name="405e13.7a"/>
+        <part crc="01bb5ce9" name="405e15.11f"/>
+        <part repeat="0x4000">00</part>
+        <part crc="b4c36d57" name="405e17.5a"/>
+        <part crc="0b7b03b8" name="405e16.4a"/>
+        <part crc="9e533bad" name="405e18.6a"/>
+        <part crc="8ca6de2f" name="405e20.19d"/>
+        <part crc="e0bc782f" name="405e19.16d"/>
+    </rom>
+
+    <!-- Index 1: Config -->
+    <rom index="1">
+        <part>
+            13 90 00 00 FF FF FF FF 60 FF 80 80 80 00 01 80
+            11 12 16 13 14 00 00 00 03 04 01 02 05 06 07 00
+            0B 0C 09 0A 0D 0E 0F 00 00 00 00 00 00 00 00 00
+            00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+            0B 00 03 00 00 00 00 00 00 00 0D 00 00 0E 00 00
+            CF CF CF CF CF CF F2 F2 F2 F2 F2 F0 F0 AF DF FF
+        </part>
+    </rom>
+
+    <remark>Super Basketball (Version E, Encrypted) (Konami)</remark>
+    <mratimestamp>20261015000000</mratimestamp>
+</misterromdescription>

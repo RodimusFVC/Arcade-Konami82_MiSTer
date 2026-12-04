@@ -1,0 +1,87 @@
+<misterromdescription>
+    <name>Reaktor</name>
+    <region>World</region>
+    <homebrew>no</homebrew>
+    <bootleg>no</bootleg>
+    <version></version>
+    <alternative></alternative>
+    <platform></platform>
+    <series>Reaktor</series>
+    <year>1987</year>
+    <manufacturer>Zilec</manufacturer>
+    <category>Action</category>
+
+    <setname>reaktor</setname>
+    <parent>reaktor</parent>
+    <mameversion>0289</mameversion>
+    <rbf>Konami82</rbf>
+    <about></about>
+
+    <resolution>15kHz</resolution>
+    <rotation>vertical (cw)</rotation>
+    <flip>yes</flip>
+
+    <players>2 (alternating)</players>
+    <joystick>8-way</joystick>
+    <special_controls></special_controls>
+    <num_buttons>1</num_buttons>
+    <buttons names="Fire,-,-,-,Coin,Start 1P,Start 2P,Pause,-,-,-" default="A,Select,Start,R,L"/>
+
+    <switches default="BF,EF">
+        <dip name="Pricing" bits="0" ids="10p / 25c per play,20p / 50c per play" values="1,0"/>
+        <dip name="Unknown" bits="1" ids="Off,On" values="1,0"/>
+        <dip name="Unknown" bits="2" ids="Off,On" values="1,0"/>
+        <dip name="Unknown" bits="3" ids="Off,On" values="1,0"/>
+        <dip name="Coinage Type" bits="4" ids="English (10p / 20p),American (25c / 50c)" values="1,0"/>
+        <dip name="Lives" bits="5,6" ids="2,3,4,5" values="3,2,1,0"/>
+        <dip name="Bonus Life" bits="7" ids="20000,30000" values="1,0"/>
+        <dip name="Game Orientation" bits="8" ids="For Vertical Monitor,For Horizontal Monitor" values="1,0"/>
+        <dip name="Unknown" bits="9" ids="Off,On" values="1,0"/>
+        <dip name="Unknown" bits="10" ids="Off,On" values="1,0"/>
+        <dip name="Free Play" bits="11" ids="Off,On" values="1,0"/>
+        <dip name="Wipe Highscores" bits="12" ids="Off,On"/>
+        <dip name="Unknown" bits="13" ids="Off,On" values="1,0"/>
+        <dip name="Unknown" bits="14" ids="Off,On" values="1,0"/>
+        <dip name="Unknown" bits="15" ids="Off,On" values="1,0"/>
+    </switches>
+
+    <!-- Index 0: ROM -->
+    <rom index="0" md5="none" zip="reaktor.zip">
+        <part crc="8ba956fa" name="prog3.bin" offset="0x0" length="0x2000"/>
+        <part crc="8ba956fa" name="prog3.bin" offset="0x2000" length="0x2000"/>
+        <part crc="8ba956fa" name="prog3.bin" offset="0x4000" length="0x2000"/>
+        <part crc="8ba956fa" name="prog3.bin" offset="0x6000" length="0x2000"/>
+        <part crc="d24553fa" name="11c.bin" offset="0x2000" length="0x2000"/>
+        <part crc="d0d39e66" name="12c.bin"/>
+        <part crc="4d0ab831" name="14c.bin" offset="0x2000" length="0x2000"/>
+        <part crc="bf1e608d" name="15c.bin" offset="0x2000" length="0x2000"/>
+        <part crc="cb062c3b" name="16h.bin" offset="0x2000" length="0x2000"/>
+        <part crc="df83e659" name="15h.bin" offset="0x2000" length="0x2000"/>
+        <part crc="5ca53215" name="14h.bin" offset="0x2000" length="0x2000"/>
+        <part crc="105a8beb" name="2c.bin" offset="0x2000" length="0x2000"/>
+        <part crc="f546a56b" name="c9_d15.bin"/>
+        <part repeat="0xA000">00</part>
+        <part crc="d55f30b5" name="361b16.f1"/>
+        <part crc="d2ba4d32" name="361b17.b16"/>
+        <part crc="053e5861" name="361b18.e15"/>
+    </rom>
+
+    <!-- Index 1: Config -->
+    <rom index="1">
+        <part>
+            1E 90 00 02 FF FF FF BF EF FF 80 80 80 00 01 80
+            11 12 16 13 14 00 00 00 03 04 01 02 05 00 00 00
+            00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+            00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+            08 00 0C 00 00 00 00 00 00 00 0B 00 04 0C 00 00
+            F2 F2 F2 F2 CF CF CF CF F0 F0 F0 AF DF FF FF FF
+        </part>
+    </rom>
+
+    <!-- Index 4: NVRAM -->
+    <rom index="4"></rom>
+    <nvram index="4" size="2048"></nvram>
+
+    <remark>Reaktor (Track &amp; Field Conversion) (Zilec)</remark>
+    <mratimestamp>20261015000000</mratimestamp>
+</misterromdescription>

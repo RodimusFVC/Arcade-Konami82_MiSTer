@@ -1,0 +1,95 @@
+<misterromdescription>
+    <name>Manhattan 24 Bunsyo (Japan)</name>
+    <region>Japan</region>
+    <homebrew>no</homebrew>
+    <bootleg>no</bootleg>
+    <version></version>
+    <alternative></alternative>
+    <platform></platform>
+    <series>Jail Break</series>
+    <year>1986</year>
+    <manufacturer>Konami</manufacturer>
+    <category>Action</category>
+
+    <setname>manhatan</setname>
+    <parent>jailbrek</parent>
+    <mameversion>0289</mameversion>
+    <rbf>Konami82</rbf>
+    <about></about>
+
+    <resolution>15kHz</resolution>
+    <rotation>horizontal</rotation>
+    <flip>yes</flip>
+
+    <players>2 (alternating)</players>
+    <joystick>8-way</joystick>
+    <special_controls></special_controls>
+    <num_buttons>2</num_buttons>
+    <buttons names="Fire,Button 2,-,-,Coin,Start 1P,Start 2P,Pause,-,-,-" default="A,B,Select,Start,R,L"/>
+
+    <switches default="FF,59,FF">
+        <dip name="Coin A" bits="0,3" ids="4C/1C,3C/1C,2C/1C,3C/2C,4C/3C,1C/1C,3C/4C,2C/3C,1C/2C,2C/5C,1C/3C,1C/4C,1C/5C,1C/6C,1C/7C,Free Play" values="2,5,8,4,1,15,3,7,14,6,13,12,11,10,9,0"/>
+        <dip name="Coin B" bits="4,7" ids="4C/1C,3C/1C,2C/1C,3C/2C,4C/3C,1C/1C,3C/4C,2C/3C,1C/2C,2C/5C,1C/3C,1C/4C,1C/5C,1C/6C,1C/7C,Invalid" values="2,5,8,4,1,15,3,7,14,6,13,12,11,10,9,0"/>
+        <dip name="Lives" bits="8,9" ids="1,2,3,5" values="3,2,1,0"/>
+        <dip name="Cabinet" bits="10" ids="Upright,Cocktail"/>
+        <dip name="Bonus Life" bits="11" ids="30K 70K+,40K 80K+" values="1,0"/>
+        <dip name="Difficulty" bits="12,13" ids="Easy,Normal,Difficult,Very Difficult" values="3,2,1,0"/>
+        <dip name="Demo Sounds" bits="15" ids="Off,On" values="1,0"/>
+        <dip name="Flip Screen" bits="16" ids="Off,On" values="1,0"/>
+        <dip name="Upright Controls" bits="17" ids="Single,Dual" values="1,0"/>
+    </switches>
+
+    <!-- Index 0: ROM -->
+    <rom index="0" md5="none" zip="manhatan.zip|jailbrek.zip">
+        <part crc="0d269524" name="507j04.3e" offset="0x0" length="0x2000"/>
+        <part crc="0d269524" name="507j04.3e" offset="0x2000" length="0x2000"/>
+        <part crc="27d4f6f4" name="507j05.4e" offset="0x0" length="0x2000"/>
+        <part crc="27d4f6f4" name="507j05.4e" offset="0x2000" length="0x2000"/>
+        <part crc="717485cb" name="507j06.5e" offset="0x0" length="0x2000"/>
+        <part crc="717485cb" name="507j06.5e" offset="0x2000" length="0x2000"/>
+        <part crc="e933086f" name="507j07.3f" offset="0x0" length="0x2000"/>
+        <part crc="e933086f" name="507j07.3f" offset="0x2000" length="0x2000"/>
+        <part crc="175e1b49" name="507j08.4f" offset="0x0" length="0x2000"/>
+        <part crc="175e1b49" name="507j08.4f" offset="0x2000" length="0x2000"/>
+        <part crc="504f0912" name="507j09.5f" offset="0x0" length="0x2000"/>
+        <part crc="504f0912" name="507j09.5f" offset="0x2000" length="0x2000"/>
+        <part crc="973fa351" name="507p01.8c" offset="0x2000" length="0x2000"/>
+        <part repeat="0x8000">00</part>
+        <part crc="f1909605" name="507j10.1f"/>
+        <part repeat="0xE0">00</part>
+        <part crc="f70bb122" name="507j11.2f"/>
+        <part repeat="0x1E0">00</part>
+        <part crc="d4fe5c97" name="507j13.7f"/>
+        <part crc="0266c7db" name="507j12.6f"/>
+        <part repeat="0x25B00">00</part>
+        <part crc="e5039f7e" name="507n03.11d"/>
+        <part crc="143cc62c" name="507n02.9d"/>
+    </rom>
+
+    <!-- Index 1: Config -->
+    <rom index="1">
+        <part>
+            18 00 00 00 FF FF FF FF 59 FF 80 80 80 00 01 02
+            11 12 16 13 14 00 00 00 03 04 01 02 05 06 00 00
+            0B 0C 09 0A 0D 0E 00 00 00 00 00 00 00 00 00 00
+            00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+            08 00 00 00 00 00 00 00 00 00 00 00 00 0C 00 00
+            CF CF CF CF CF CF CF CF F0 F0 F0 F0 DF FF FF FF
+        </part>
+    </rom>
+
+    <!-- Index 3: Hiscore -->
+    <rom index="3" md5="none">
+        <part>
+            0C 15 C0 00 00 FF 00 02 00 02 00 01 11 11 00 00
+            00 00 16 20 00 50 00 11
+            00 00 15 7E 00 03 00 30
+        </part>
+    </rom>
+    <!-- Index 4: NVRAM -->
+    <rom index="4"></rom>
+    <nvram index="4" size="83"></nvram>
+
+    <remark>Manhattan 24 Bunsyo (Japan) (Konami)</remark>
+    <mratimestamp>20261015000000</mratimestamp>
+</misterromdescription>

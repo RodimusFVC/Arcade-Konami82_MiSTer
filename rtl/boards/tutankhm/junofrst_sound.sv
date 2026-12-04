@@ -18,8 +18,8 @@ module junofrst_sound
 
     output chip_pool_pkg::z80r_i_t   z80_1_i,
     input  chip_pool_pkg::z80r_o_t   z80_1_o,
-    output chip_pool_pkg::ay_i_t  [0:0] ay_i,
-    input  chip_pool_pkg::ay_o_t  [0:0] ay_o,
+    output chip_pool_pkg::ay8910_i_t [0:0] ay_i,
+    input  chip_pool_pkg::ay8910_o_t [0:0] ay_o,
     output chip_pool_pkg::mcs48_i_t mcs48_0_i,
     input  chip_pool_pkg::mcs48_o_t mcs48_0_o,
     output logic signed [15:0] audio,
@@ -113,16 +113,30 @@ wire ay_bc1  = cs_ay & ((~wr_n & ~a[1]) | ~rd_n);
 logic [7:0] ay_do, ay_pb;
 logic [7:0] ay_a, ay_b, ay_c;
 
+// Channel level for the filter stage: the chip's legacy-curve value (-4096..12288, 32768 = 1.0) with its idle level removed,
+// 0..255 (volume 15 = 256, clamped).
+function automatic [7:0] ay_lvl(input signed [15:0] cv);
+    logic [15:0] u;
+    begin
+        u = cv + 16'sd4096;
+        ay_lvl = u[14] ? 8'd255 : u[13:6];
+    end
+endfunction
+
+assign ay_i[0].rst    = reset;
 assign ay_i[0].ce     = cpu_ce;
+assign ay_i[0].sel    = 1'b1;
+assign ay_i[0].bc2    = 1'b1;
 assign ay_i[0].bdir   = ay_bdir;
 assign ay_i[0].bc1    = ay_bc1;
 assign ay_i[0].din    = cpu_do;
 assign ay_i[0].ioa_in = {tdiv[12:9], 1'b1, mcu_status};
 assign ay_i[0].iob_in = 8'hFF;
+assign ay_i[0].ym = 1'b0;
 assign ay_do = ay_o[0].dout;
-assign ay_a = ay_o[0].a;
-assign ay_b = ay_o[0].b;
-assign ay_c = ay_o[0].c;
+assign ay_a = ay_lvl(ay_o[0].ch_val[15:0]);
+assign ay_b = ay_lvl(ay_o[0].ch_val[31:16]);
+assign ay_c = ay_lvl(ay_o[0].ch_val[47:32]);
 assign ay_pb = ay_o[0].iob_out;
 
 always_comb begin
@@ -210,9 +224,10 @@ always_ff @(posedge clk) begin
     end
 end
 
+localparam [12:0] AY_K = 13'd2;     // AY channel level weight (0.30 route level)
 logic [12:0] mix;
 always_ff @(posedge clk)
-    mix <= 13'd3 * ({5'd0, ch_mem[0][23:16]} + {5'd0, ch_mem[1][23:16]} + {5'd0, ch_mem[2][23:16]}) +
+    mix <= AY_K * ({5'd0, ch_mem[0][23:16]} + {5'd0, ch_mem[1][23:16]} + {5'd0, ch_mem[2][23:16]}) +
            13'd6 * {5'd0, mcu_p1};
 
 // In play AY channel C runs at tone period 0 (111.9 kHz carrier): the ~15 kHz low-pass keeps it from aliasing.

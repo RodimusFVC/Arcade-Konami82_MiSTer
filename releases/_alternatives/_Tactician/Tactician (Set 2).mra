@@ -1,0 +1,83 @@
+<misterromdescription>
+    <name>Tactician (Set 2)</name>
+    <region>World</region>
+    <homebrew>no</homebrew>
+    <bootleg>no</bootleg>
+    <version></version>
+    <alternative></alternative>
+    <platform></platform>
+    <series>Tactician</series>
+    <year>1981</year>
+    <manufacturer>Konami (Sega license)</manufacturer>
+    <category>Shooter</category>
+
+    <setname>tactcian2</setname>
+    <parent>tactcian</parent>
+    <mameversion>0289</mameversion>
+    <rbf>Konami82</rbf>
+    <about></about>
+
+    <resolution>15kHz</resolution>
+    <rotation>vertical (cw)</rotation>
+    <flip>yes</flip>
+
+    <players>2 (alternating)</players>
+    <joystick>4-way</joystick>
+    <special_controls></special_controls>
+    <num_buttons>2</num_buttons>
+    <buttons names="Fire,Button 2,-,-,Coin,Start 1P,Start 2P,Pause,-,-,-" default="A,B,Select,Start,R,L"/>
+
+    <switches default="C0,00">
+        <dip name="Cabinet" bits="3" ids="Upright,Cocktail"/>
+        <dip name="Lives" bits="4,5" ids="255,5,4,3" values="3,2,1,0"/>
+        <dip name="Coinage" bits="1,2" ids="4C/1C (A 1C/1C B 1C/6C),2C/1C,1C/1C,1C/2C (A 2C/1C B 1C/3C)" values="3,1,0,2"/>
+        <dip name="Bonus Life" bits="0" ids="10k; 80k then every 100k,20k; 80k then every 100k"/>
+        <dip name="Coin Mode" bits="8" ids="Mode 1,Mode 2"/>
+    </switches>
+
+    <!-- Index 0: ROM -->
+    <rom index="0" md5="none" zip="tactcian2.zip|tactcian.zip">
+        <part crc="ddf38b75" name="tan1"/>
+        <part crc="f065ee2e" name="tan2"/>
+        <part crc="2dba64fe" name="tan3"/>
+        <part crc="2ba07847" name="tan4"/>
+        <part crc="1dae4c61" name="tan5"/>
+        <part crc="2b36a18d" name="tan6"/>
+        <part crc="5399471f" name="c1"/>
+        <part crc="8e8861e8" name="c2"/>
+        <part crc="97d145a7" name="tacticia.s2"/>
+        <part crc="067f781b" name="tacticia.s1"/>
+        <part repeat="0x1A000">00</part>
+        <part crc="b7ef83b7" name="tact6331.002"/>
+        <part crc="a92796f2" name="tact6301.003"/>
+        <part crc="88b0b511" name="tact6301.004"/>
+    </rom>
+
+    <!-- Index 1: Config -->
+    <rom index="1">
+        <part>
+            1B 91 00 00 FF FF C0 00 FF FF 80 80 00 01 80 80
+            09 06 16 05 03 04 12 11 01 0A 0E 0D 0C 0B 14 13
+            00 00 00 00 00 00 00 02 00 00 00 00 00 00 00 00
+            00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+            00 03 00 00 04 00 00 00 00 03 00 00 00 00 00 00
+            F0 F0 F0 91 F4 FF FF FF FF FF FF FF FF FF FF FF
+        </part>
+    </rom>
+
+    <!-- Index 3: Hiscore -->
+    <rom index="3" md5="none">
+        <part>
+            02 52 00 00 00 FF 00 02 00 02 00 01 11 11 00 00
+            00 00 98 A8 00 03 80 00
+            00 00 80 48 01 40 80 10
+            00 00 80 28 00 20 00 10
+        </part>
+    </rom>
+    <!-- Index 4: NVRAM -->
+    <rom index="4"></rom>
+    <nvram index="4" size="355"></nvram>
+
+    <remark>Tactician (Set 2) (Konami (Sega License))</remark>
+    <mratimestamp>20261015000000</mratimestamp>
+</misterromdescription>

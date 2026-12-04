@@ -17,8 +17,8 @@ module gyruss_sound
 
     output chip_pool_pkg::z80r_i_t   z80_1_i,
     input  chip_pool_pkg::z80r_o_t   z80_1_o,
-    output chip_pool_pkg::ay_i_t  [4:0] ay_i,
-    input  chip_pool_pkg::ay_o_t  [4:0] ay_o,
+    output chip_pool_pkg::ay8910_i_t [4:0] ay_i,
+    input  chip_pool_pkg::ay8910_o_t [4:0] ay_o,
     output chip_pool_pkg::mcs48_i_t mcs48_0_i,
     input  chip_pool_pkg::mcs48_o_t mcs48_0_o,
     output logic signed [15:0] audio_l,
@@ -123,15 +123,14 @@ always_comb begin
     endcase
 end
 
-function automatic [7:0] ay_load(input [7:0] v);
-    case (v)
-        8'd0: ay_load = 8'd0;    8'd1: ay_load = 8'd0;    8'd2: ay_load = 8'd7;    8'd3: ay_load = 8'd9;
-        8'd4: ay_load = 8'd12;   8'd5: ay_load = 8'd12;   8'd6: ay_load = 8'd16;   8'd7: ay_load = 8'd16;
-        8'd9: ay_load = 8'd22;   8'd11: ay_load = 8'd22;  8'd13: ay_load = 8'd34;  8'd15: ay_load = 8'd34;
-        8'd18: ay_load = 8'd42;  8'd22: ay_load = 8'd42;  8'd26: ay_load = 8'd67;  8'd31: ay_load = 8'd67;
-        8'd37: ay_load = 8'd89;  8'd45: ay_load = 8'd89;  8'd53: ay_load = 8'd114; 8'd63: ay_load = 8'd114;
-        8'd75: ay_load = 8'd146; 8'd90: ay_load = 8'd146; 8'd107: ay_load = 8'd176; 8'd127: ay_load = 8'd176;
-        8'd151: ay_load = 8'd217; 8'd180: ay_load = 8'd217; 8'd214: ay_load = 8'd255; 8'd255: ay_load = 8'd255;
+// Gyruss output stage: each AY channel drives a 3.3 kOhm load (netlist), so the 16 volume steps map onto the loaded curve
+// below (0..255, 255 = volume 15; the AY8910_DISCRETE_OUTPUT table with its volume-0 level removed), selected by the chip's raw ch_idx.
+function automatic [7:0] ay_load(input [4:0] idx);
+    case (idx)
+        5'd0: ay_load = 8'd0;     5'd1: ay_load = 8'd5;     5'd2: ay_load = 8'd7;     5'd3: ay_load = 8'd9;
+        5'd4: ay_load = 8'd12;    5'd5: ay_load = 8'd16;    5'd6: ay_load = 8'd22;    5'd7: ay_load = 8'd35;
+        5'd8: ay_load = 8'd42;    5'd9: ay_load = 8'd67;    5'd10: ay_load = 8'd89;   5'd11: ay_load = 8'd114;
+        5'd12: ay_load = 8'd146;  5'd13: ay_load = 8'd176;  5'd14: ay_load = 8'd217;  5'd15: ay_load = 8'd255;
         default: ay_load = 8'd0;
     endcase
 endfunction
@@ -144,18 +143,22 @@ genvar gi;
 generate
     for (gi = 0; gi < 5; gi = gi + 1) begin : g_ay
         wire cs = io && io_sel == gi;
+        assign ay_i[gi].rst    = reset;
         assign ay_i[gi].ce     = ay_ce;
+        assign ay_i[gi].sel    = 1'b1;
+        assign ay_i[gi].bc2    = 1'b1;
         assign ay_i[gi].bdir   = cs & ~wr_n;
         assign ay_i[gi].bc1    = cs & ((~wr_n & ~a[1]) | ~rd_n);
         assign ay_i[gi].din    = cpu_do;
         assign ay_i[gi].ioa_in = (gi == 2) ? timer : 8'hFF;
         assign ay_i[gi].iob_in = 8'hFF;
+        assign ay_i[gi].ym = 1'b0;
         assign ay_do[gi] = ay_o[gi].dout;
         logic [7:0] la = 8'd0, lb = 8'd0, lc = 8'd0;
         always_ff @(posedge clk) begin
-            la <= ay_load(ay_o[gi].a);
-            lb <= ay_load(ay_o[gi].b);
-            lc <= ay_load(ay_o[gi].c);
+            la <= ay_load(ay_o[gi].ch_idx[4:0]);
+            lb <= ay_load(ay_o[gi].ch_idx[9:5]);
+            lc <= ay_load(ay_o[gi].ch_idx[14:10]);
         end
         assign ay_a[gi]  = la;
         assign ay_b[gi]  = lb;

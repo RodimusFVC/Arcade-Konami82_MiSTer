@@ -1,0 +1,88 @@
+<misterromdescription>
+    <name>Hyper Sports</name>
+    <region>World</region>
+    <homebrew>no</homebrew>
+    <bootleg>no</bootleg>
+    <version></version>
+    <alternative></alternative>
+    <platform></platform>
+    <series>Hyper Sports</series>
+    <year>1984</year>
+    <manufacturer>Konami (Centuri license)</manufacturer>
+    <category>Sports</category>
+
+    <setname>hyperspt</setname>
+    <parent>hyperspt</parent>
+    <mameversion>0289</mameversion>
+    <rbf>Konami82</rbf>
+    <about></about>
+
+    <resolution>15kHz</resolution>
+    <rotation>horizontal</rotation>
+    <flip>yes</flip>
+
+    <players>2 (alternating)</players>
+    <joystick>8-way</joystick>
+    <special_controls></special_controls>
+    <num_buttons>3</num_buttons>
+    <buttons names="Fire,Button 2,Button 3,-,Coin,Start 1P,Start 2P,Pause,-,-,-" default="A,B,X,Select,Start,R,L"/>
+
+    <switches default="FF,49">
+        <dip name="Coin A" bits="0,3" ids="4C/1C,3C/1C,2C/1C,3C/2C,4C/3C,1C/1C,3C/4C,2C/3C,1C/2C,2C/5C,1C/3C,1C/4C,1C/5C,1C/6C,1C/7C,Free Play" values="2,5,8,4,1,15,3,7,14,6,13,12,11,10,9,0"/>
+        <dip name="Coin B" bits="4,7" ids="4C/1C,3C/1C,2C/1C,3C/2C,4C/3C,1C/1C,3C/4C,2C/3C,1C/2C,2C/5C,1C/3C,1C/4C,1C/5C,1C/6C,1C/7C,No Coin B" values="2,5,8,4,1,15,3,7,14,6,13,12,11,10,9,0"/>
+        <dip name="After Last Event" bits="8" ids="Game Over,Game Continues" values="1,0"/>
+        <dip name="Cabinet" bits="9" ids="Upright,Cocktail"/>
+        <dip name="Demo Sounds" bits="10" ids="Off,On" values="1,0"/>
+        <dip name="World Records" bits="11" ids="Don't Erase,Erase on Reset" values="1,0"/>
+        <dip name="Difficulty" bits="12,15" ids="Easy 1,Easy 2,Easy 3,Easy 4,Normal 1,Normal 2,Normal 3,Normal 4,Normal 5,Normal 6,Normal 7,Normal 8,Difficult 1,Difficult 2,Difficult 3,Difficult 4" values="15,14,13,12,11,10,9,8,7,6,5,4,3,2,1,0"/>
+    </switches>
+
+    <!-- Index 0: ROM -->
+    <rom index="0" md5="none" zip="hyperspt.zip">
+        <part crc="c72d63be" name="c14"/>
+        <part crc="76565608" name="c13"/>
+        <part crc="74d2cc69" name="c12"/>
+        <part crc="66cbcb4d" name="c11"/>
+        <part crc="ed25e669" name="c18"/>
+        <part crc="b145b39f" name="c17"/>
+        <part crc="d7ff9f2b" name="c16"/>
+        <part crc="f3d454e6" name="c15"/>
+        <part crc="a6897eac" name="c26"/>
+        <part crc="5fb230c0" name="c24"/>
+        <part crc="ed9271a0" name="c22"/>
+        <part crc="183f4324" name="c20"/>
+        <part crc="3dc1a6ff" name="c10"/>
+        <part crc="9b525c3e" name="c09"/>
+        <part crc="e8f8ea78" name="c08"/>
+        <part repeat="0x6000">00</part>
+        <part crc="bc8a5956" name="c03_c27.bin"/>
+        <part crc="2c891d59" name="j12_c28.bin"/>
+        <part crc="811a3f3f" name="a09_c29.bin"/>
+        <part repeat="0x1FDE0">00</part>
+        <part crc="0c720eeb" name="c01"/>
+        <part crc="560258e0" name="c02"/>
+        <part crc="9b01c7e6" name="c03"/>
+        <part crc="10d7e9a2" name="c04"/>
+        <part crc="b105a8cd" name="c05"/>
+        <part crc="1a34a849" name="c06"/>
+    </rom>
+
+    <!-- Index 1: Config -->
+    <rom index="1">
+        <part>
+            15 00 00 02 FF FF FF FF 49 FF 80 80 80 00 01 80
+            11 12 17 13 14 00 00 00 07 06 05 00 0F 0E 0D 00
+            00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+            00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+            00 00 08 00 00 00 00 00 0C 00 00 00 00 0E 00 00
+            CF CF CF CF CF CF CF CF F2 F2 F2 F2 8F 8F DF FF
+        </part>
+    </rom>
+
+    <!-- Index 4: NVRAM -->
+    <rom index="4"></rom>
+    <nvram index="4" size="2048"></nvram>
+
+    <remark>Hyper Sports (Konami (Centuri License))</remark>
+    <mratimestamp>20261015000000</mratimestamp>
+</misterromdescription>

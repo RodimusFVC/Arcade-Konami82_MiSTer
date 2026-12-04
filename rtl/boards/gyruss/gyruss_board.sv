@@ -42,8 +42,8 @@ module gyruss_board
 
     output chip_pool_pkg::z80r_i_t   z80_0_i,
     input  chip_pool_pkg::z80r_o_t   z80_0_o,
-    output chip_pool_pkg::m6809r_i_t m6809_0_i,
-    input  chip_pool_pkg::m6809r_o_t m6809_0_o,
+    output chip_pool_pkg::m6809_i_t  m6809_0_i,
+    input  chip_pool_pkg::m6809_o_t  m6809_0_o,
     input  logic [15:0] hs_address,
     input  logic  [7:0] hs_data_in,
     output logic  [7:0] hs_data_out,
@@ -251,8 +251,24 @@ logic        sub_lic;
 logic        sub_irq = 1'b0, sub_irq_en = 1'b0;
 
 assign m6809_0_i.reset_n = ~wd_rst;
-assign m6809_0_i.fall_e = fall_e;
-assign m6809_0_i.fall_q = fall_q;
+// MC6809E E / Q levels (pool m6809_0): each falls on its pulse (fall_e / fall_q); Q rises 8 clk and E 16 clk after the
+// E fall (Q fall to E fall = 8 clk here); a withheld fall holds the level = the cycle stretched (pause, waits)
+logic [5:0] eq_c0 = 6'd63;
+logic       e_c0_r = 1'b0, q_c0_r = 1'b0;
+wire        e_c0 = fall_e ? 1'b0 : (eq_c0 == 6'd15) ? 1'b1 : e_c0_r;
+wire        q_c0 = fall_q ? 1'b0 : (eq_c0 == 6'd7)  ? 1'b1 : q_c0_r;
+always_ff @(posedge clk) begin
+    e_c0_r <= e_c0;  q_c0_r <= q_c0;
+    if (fall_e)               eq_c0 <= 6'd0;
+    else if (eq_c0 != 6'd63) eq_c0 <= eq_c0 + 6'd1;
+end
+assign m6809_0_i.cen4      = 1'b0;
+assign m6809_0_i.e         = e_c0;
+assign m6809_0_i.q         = q_c0;
+assign m6809_0_i.mrdy      = 1'b1;
+assign m6809_0_i.dmabreq_n = 1'b1;
+assign m6809_0_i.tsc       = 1'b0;
+assign m6809_0_i.halt_n    = 1'b1;
 assign m6809_0_i.irq_n  = ~sub_irq;
 assign m6809_0_i.firq_n = 1'b1;
 assign m6809_0_i.nmi_n  = 1'b1;

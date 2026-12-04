@@ -15,6 +15,7 @@ Usage:
     gen_mra.py <driver.cpp[,driver.cpp...]> <releases_dir> [set ...]      (no sets: every supported set)
 """
 import copy
+import os
 import re
 import subprocess
 import sys
@@ -43,7 +44,16 @@ def twin_defaults(names):
 
 MAME_VERSION = "0289"
 RBF = "Konami82"
-HISCORE_DAT = Path("/CybertronMD/Mame/plugins/hiscore/hiscore.dat")   # current file (user, 2026-09-27)
+def _hiscore_dat():
+    """MAME's hiscore plugin data, same search as mra_lib: $MAME_DIR first, then the desktop (/CybertronMD/Mame) and
+    laptop (~/Emulation/mame) installs; the first that exists."""
+    dirs = ([Path(os.environ["MAME_DIR"])] if os.environ.get("MAME_DIR") else []) + \
+           [Path("/CybertronMD/Mame"), Path.home() / "Emulation" / "mame"]
+    cands = [d / "plugins" / "hiscore" / "hiscore.dat" for d in dirs]
+    return next((c for c in cands if c.exists()), cands[0])
+
+
+HISCORE_DAT = _hiscore_dat()
 # hiscore.v header after START_WAIT: CHECK_WAIT 00FF, CHECK_HOLD 2, WRITE_HOLD 2, WRITE_REPEATCOUNT 1,
 # WRITE_REPEATWAIT 1111, PAUSEPAD 0, CHANGEMASK 0
 HISCORE_HEADER_TAIL = "00 FF 00 02 00 02 00 01 11 11 00 00"
@@ -54,7 +64,16 @@ HISCORE_HEADER_TAIL = "00 FF 00 02 00 02 00 01 11 11 00 00"
 # rocnrope: 368 = the core's own table init (MAME 365). Its end bytes are 00 like cleared RAM, so a check before the
 # init has finished matches part-way through it and the game then overwrites the restore (sim, hiscore.v).
 HISCORE_INIT_FRAME = {"timeplt": 34, "psurge": 64, "pooyan": 65, "rocnrope": 368, "tutankhm": 61, "junofrst": 29,
-                      "gyruss": 5, "venus": 5, "circusc": 316, "tp84": 245, "tp84b": 202}
+                      "gyruss": 5, "venus": 5, "circusc": 316, "tp84": 245, "tp84b": 202, "gberet": 390,
+                      "mikie": 693, "megazone": 397, "pingpong": 131, "pandoras": 371,
+                      "kicker": 668, "sbasketb": 320,
+                      "yiear": 161,    # MAME 0.289 yiear = version J (hsmeasure.lua; same as version I)
+                      "finalizr": 266, "finalizra": 266,   # finalizra: own hiscore.dat block (3C09 02)
+                      "mrgoemon": 406,   # shares gberet's hiscore.dat lines but sets its table up later
+                      "jailbrek": 248,   # manhatan / jailbrekb share its lines (measured 248 too)
+                      "jungler": 2,      # junglers / junglero / jackler / savanna share its lines (measured 2 each)
+                      "tactcian": 1, "tactcian2": 46,   # tables in unused video RAM columns (8028-8187)
+                      "locomotn": 54}    # gutangtn / cottong / locoboot share its lines (54 each); gutangtns: no entry
 CLK_HZ, FRAME_HZ = 49_152_000, 6_144_000 / (384 * 264)
 # MAME artwork (rtl/art/artwork.sv, ported from the Centipede core): set -> games/mame-artwork/<zip> (its own, else its
 # parent's), used as-is. The MRA sends a 2048-byte layout table (from the zip's default.lay) then each PNG behind an
@@ -66,7 +85,7 @@ ART_MAX_W = 1400            # widest canvas line: the HDMI scaler fetches one pe
 ART_BLOB_MAX = (1 << 26)    # PNG bytes + markers after the table: artwork.sv boff is 26 bits (64 MB DDR window)
 ART_ROT = {"ROT0": 0, "ROT270": 1, "ROT90": 2}   # layout table byte 10
 ART_NATIVE = (256, 224)     # every board's displayed raster (rtl/boards/*_board.sv raw_hblank / raw_vblank)
-ART_NATIVE_BY = {}
+ART_NATIVE_BY = {"megazone": (288, 224)}        # 36 columns (megazone_board.sv)
 
 # region -> (base in ioctl index 0, size taken); same bases on the Time Pilot and Pooyan boards
 REGIONS = {
@@ -122,6 +141,71 @@ REGION_OVERRIDE = {
         "sprites":  (0, 0x00000, 0x08000),
         "proms":    (0, 0x22000, 0x00500),
     },
+    "gberet": {                                     # rtl/boards/gberet/gberet_board.sv
+        "maincpu":  (0, 0x10000, 0x0C000),          # 0000-BFFF on rom2
+        "tiles":    (0, 0x0C000, 0x04000),
+        "sprites":  (0, 0x30000, 0x10000),          # rom4 (channel 12)
+        "proms":    (0, 0x24000, 0x00220),          # Circus Charlie's PROM blocks, same layout
+    },
+    "mikie": {                                      # rtl/boards/mikie/mikie_board.sv
+        "maincpu":  (0, 0x10000, 0x10000),          # 6000-FFFF -> 0x16000 (rom2)
+        "audiocpu": (0, 0x10000, 0x02000),          # Z80 0000-1FFF (rom2b, same window)
+        "tiles":    (0, 0x0C000, 0x04000),
+        "sprites":  (0, 0x30000, 0x10000),          # rom4 (channel 12)
+        "proms":    (0, 0x22000, 0x00500),          # Time Pilot '84's PROM blocks: R, G, B, char LUT, sprite LUT
+    },
+    "shaolins": {                                   # rtl/boards/shaolins/shaolins_board.sv
+        "maincpu":  (0, 0x10000, 0x10000),          # 6000-FFFF -> 0x16000 (rom2)
+        "tiles":    (0, 0x0C000, 0x04000),
+        "sprites":  (0, 0x00000, 0x08000),
+        "proms":    (0, 0x22000, 0x00500),          # Time Pilot '84's PROM blocks, same layout
+    },
+    "megazone": {                                   # rtl/boards/megazone/megazone_board.sv
+        "maincpu":  (0, 0x10000, 0x10000),          # 6000-FFFF -> 0x16000 (rom2)
+        "audiocpu": (0, 0x10000, 0x02000),          # Z80 0000-1FFF (rom2b, same window)
+        "daccpu":   (0, 0x21000, 0x01000),          # 8039 (channel 11)
+        "sprites":  (0, 0x00000, 0x08000),
+        "tiles":    (0, 0x0C000, 0x04000),
+        "proms":    (0, 0x24000, 0x00220),          # Circus Charlie's PROM blocks; timing PROMs at 0x220 not loaded
+    },
+    "pandoras": {                                   # rtl/boards/pandoras/pandoras_board.sv
+        "maincpu":  (0, 0x10000, 0x10000),          # CPU A 8000-FFFF -> 0x18000 (rom2)
+        "sub":      "split",                        # CPU B E000-FFFF -> 0x06000 (rom0b)
+        "audiocpu": (0, 0x10000, 0x02000),          # Z80 0000-1FFF (rom2b, same window as rom2)
+        "mcu":      (0, 0x21000, 0x01000),          # 8039 (channel 11): 0000-0FFF of the 8K ROM
+        "sprites":  (0, 0x00000, 0x06000),
+        "tiles":    (0, 0x0C000, 0x04000),
+        "proms":    (0, 0x24000, 0x00220),          # Circus Charlie's PROM blocks, same layout
+    },
+    "pingpong": {                                   # rtl/boards/pingpong/pingpong_board.sv
+        "maincpu":  (0, 0x10000, 0x08000),          # Z80 0000-7FFF (rom2)
+        "tiles":    (0, 0x0C000, 0x02000),
+        "sprites":  (0, 0x00000, 0x02000),
+        "proms":    (0, 0x24000, 0x00220),          # Circus Charlie's PROM blocks, same layout
+    },
+    "trackfld": {                                   # rtl/boards/trackfld/trackfld_board.sv
+        "maincpu":  (0, 0x10000, 0x10000),          # 6000-FFFF -> 0x16000 (rom2)
+        "audiocpu": (0, 0x10000, 0x02000),          # Z80 0000-1FFF (rom2b, same window)
+        "gfx2":     (0, 0x00000, 0x06000),          # tiles (rom0)
+        "gfx1":     (0, 0x30000, 0x08000),          # sprites (rom4, channel 12)
+        "proms":    (0, 0x24000, 0x00220),          # Circus Charlie's PROM blocks, Mega Zone's order
+        "vlm":      (0, 0x2C000, 0x02000),          # VLM5030 speech ROM (channel 13)
+    },
+    "sbasketb": {                                   # rtl/boards/sbasketb/sbasketb_board.sv
+        "maincpu":  (0, 0x10000, 0x10000),          # 6000-FFFF -> 0x16000 (rom2)
+        "audiocpu": (0, 0x10000, 0x02000),          # Z80 0000-1FFF (rom2b, same window)
+        "tiles":    (0, 0x00000, 0x04000),          # rom0
+        "sprites":  (0, 0x30000, 0x0C000),          # rom4 (channel 12)
+        "proms":    (0, 0x22000, 0x00500),          # Time Pilot '84's PROM blocks: R, G, B, char LUT, sprite LUT
+        "vlm":      (0, 0x2C000, 0x02000),          # VLM5030 speech ROM (channel 13): the 8K loaded of the 64K region
+    },
+    "yiear": {                                      # rtl/boards/yiear/yiear_board.sv
+        "maincpu":  (0, 0x10000, 0x10000),          # 8000-FFFF -> 0x18000 (rom2)
+        "tiles":    (0, 0x00000, 0x04000),          # rom0
+        "sprites":  (0, 0x30000, 0x10000),          # rom4 (channel 12)
+        "proms":    (0, 0x24000, 0x00020),          # Circus Charlie's palette block only
+        "vlm":      (0, 0x2C000, 0x02000),          # VLM5030 speech ROM (channel 13)
+    },
     "rocnrope": {                                   # rtl/boards/rocnrope_board.sv
         "sprites":               (0, 0x00000, 0x08000),
         "timeplt_audio:tpsound": (0, 0x08000, 0x04000),   # every board: loading can't depend on the variant
@@ -132,6 +216,63 @@ REGION_OVERRIDE = {
         "pals_daughterbd":       None,
     },
 }
+REGION_OVERRIDE["trackfldu"] = REGION_OVERRIDE["trackfld"]      # plain 6809 set, same board
+# Queue C: the main CPU program stays in DDR3 (index 0 0x40000-0x4FFFF: ddr_rom mirrors it, the board reads it through
+# the byte port), so the BRAM banks hold only the graphics / sound / speech images
+DDR_WIN = (0x40000, 0x50000)
+REGION_OVERRIDE["hyperspt"] = {                 # rtl/boards/hyperspt/hyperspt_board.sv
+    "maincpu":  (0, 0x40000, 0x10000),          # 4000-FFFF in DDR3
+    "audiocpu": (0, 0x00000, 0x08000),          # Z80 0000-3FFF on rom0b (channel 8)
+    "tiles":    (0, 0x10000, 0x10000),          # rom2 (channel 2)
+    "sprites":  (0, 0x30000, 0x10000),          # rom4 (channel 12)
+    "vlm":      (0, 0x2C000, 0x02000),          # VLM5030 speech ROM (channel 13): the 8K loaded of the 64K region
+    "proms":    (0, 0x24000, 0x00220),          # Circus Charlie's PROM blocks, Track & Field's order
+}
+REGION_OVERRIDE["roadf"] = {k: v for k, v in REGION_OVERRIDE["hyperspt"].items() if k != "vlm"}
+REGION_OVERRIDE["roadfu"] = REGION_OVERRIDE["roadf"]
+REGION_OVERRIDE["mrgoemon"] = dict(REGION_OVERRIDE["gberet"], maincpu="split")   # set name: its machine is gberet
+REGION_OVERRIDE["jailbrek"] = {                 # rtl/boards/jailbrek/jailbrek_board.sv
+    "maincpu":  (0, 0x40000, 0x10000),          # 8000-FFFF in DDR3
+    "tiles":    (0, 0x00000, 0x08000),          # rom0 (channel 0)
+    "sprites":  (0, 0x30000, 0x10000),          # rom4 (channel 12)
+    "vlm":      (0, 0x2C000, 0x02000),          # speech ROM 0000-1FFF (the chip reads no higher; both halves equal)
+    "proms":    "split",                        # Time Pilot '84's PROM blocks
+    "plds":     None,                           # jailbrekb PAL dumps: not ROM data
+}
+REGION_OVERRIDE["finalizr"] = {                 # rtl/boards/finalizr/finalizr_board.sv
+    "maincpu":  (0, 0x40000, 0x10000),          # 4000-FFFF in DDR3
+    "audiocpu": (0, 0x21000, 0x00800),          # 8039-family program (channel 11)
+    "gfx1_hi":  (0, 0x10000, 0x10000),          # gfx1 even bytes: rom2 (tiles) + rom2b (sprites)
+    "gfx1_lo":  (0, 0x30000, 0x10000),          # gfx1 odd bytes: rom6 (tiles) + rom4 (sprites)
+    "proms":    "split",                        # Time Pilot '84's PROM blocks
+}
+REGION_OVERRIDE["sbasketbu"] = REGION_OVERRIDE["sbasketb"]
+# Queue D: Jungler board (rtl/boards/jungler/jungler_board.sv) + the Time Pilot sound board in its Loco-Motion map
+REGION_OVERRIDE["jungler"] = {
+    "maincpu":               (0, 0x00000, 0x08000),   # Z80 0000-7FFF (rom0)
+    "timeplt_audio:tpsound": (0, 0x08000, 0x02000),   # sound Z80 0000-1FFF (channel 4)
+    "gfx1":                  (0, 0x0C000, 0x02000),   # rom1 (tiles) + rom1b (sprites), one window
+    "proms":                 (0, 0x24000, 0x00120),   # palette + lookup PROM; the layout / timing PROMs are not used
+    "gfx2":                  (0, 0x24120, 0x00100),   # bullet dots PROM -> Circus Charlie's 0x120 block
+}
+REGION_OVERRIDE["tactcian"] = REGION_OVERRIDE["jungler"]
+# Queue D: two more sets on the Track & Field board
+REGION_OVERRIDE["yieartf"] = {                  # Yie Ar Kung-Fu conversion: plain 6809, no sound CPU
+    "maincpu":  (0, 0x10000, 0x10000),          # 8000-FFFF -> 0x18000 (rom2)
+    "gfx2":     (0, 0x00000, 0x04000),          # tiles (rom0)
+    "gfx1":     (0, 0x30000, 0x10000),          # sprites (rom4, channel 12)
+    "proms":    (0, 0x24000, 0x00220),          # Circus Charlie's PROM blocks, Track & Field's order
+    "vlm":      (0, 0x2C000, 0x02000),          # VLM5030 speech ROM (channel 13)
+}
+REGION_OVERRIDE["reaktor"] = {                  # Reaktor: Z80 main CPU
+    "maincpu":  (0, 0x18000, 0x08000),          # Z80 0000-7FFF -> rom2 window 8000-FFFF (rom2b keeps 0000-1FFF)
+    "audiocpu": (0, 0x10000, 0x02000),          # sound Z80 0000-1FFF (rom2b)
+    "gfx2":     (0, 0x00000, 0x06000),          # tiles (rom0)
+    "gfx1":     (0, 0x30000, 0x08000),          # sprites (rom4, channel 12)
+    "proms":    (0, 0x24000, 0x00220),
+    "vlm":      (0, 0x2C000, 0x02000),
+}
+REGION_OVERRIDE["locomotn"] = REGION_OVERRIDE["jungler"]
 REGION_SPLIT = {
     "tutankhm": {"maincpu": [(0x0A000, 0x06000, 0x00000),      # A000-FFFF
                              (0x10000, 0x09000, 0x10000)]},    # banks 0-8 (9-15 empty)
@@ -142,19 +283,27 @@ REGION_SPLIT = {
                              (0x08000, 0x04000, 0x20000)]},    # board-only
     "junofrst": {"maincpu": [(0x0A000, 0x06000, 0x00000),      # A000-FFFF
                              (0x10000, 0x0C000, 0x10000)]},    # banks 0-11 (12-15 empty)
+    "pandoras": {"sub":     [(0x0E000, 0x02000, 0x06000)]},    # CPU B E000-FFFF -> rom0b 6000-7FFF
+    "mrgoemon": {"maincpu": [(0x00000, 0x0C000, 0x10000),      # 0000-BFFF on rom2, as Green Beret
+                             (0x0C000, 0x04000, 0x4C000)]},    # banked half (F800 window) in DDR3
+    # palette PROM 1 (R / G) -> R block, palette PROM 2 (B) -> G block, char LUT, sprite LUT
+    "jailbrek": {"proms":   [(0x000, 0x020, 0x22000), (0x020, 0x020, 0x22100),
+                             (0x040, 0x100, 0x22300), (0x140, 0x100, 0x22400)]},
 }
+REGION_SPLIT["finalizr"] = REGION_SPLIT["jailbrek"]                # same PROM layout
 # ---- banked ROM store (rtl/konami82_board.sv). The addresses above are each image's window address, as the boards
 # read it. The MRA's index 0 is NBANK 8K banks instead, loaded linearly (bank = ioctl addr[16:13]): every 8K page of a
 # window that holds an image a channel reads is copied whole into a bank, and index 1 bytes 64-95 tell the core where
 # (bytes 64-79: channel base bank, bank = base + window address[15:13] mod 16; bytes 80-95: per bank {port A owner,
 # port B owner}, F = none). PROM images stay at their window address, read by the board's own loader.
-BANK, NBANK = 0x2000, 15
+BANK, NBANK = 0x2000, 16
 MAP_AT = 64
-# channel id -> (name, window base, window size); ids 0-5 read port B, 8-11 port A (port A also loads)
+# channel id -> (name, window base, window size); ids 0-5 read port B, 8-13 port A (port A also loads)
 CHANNELS = {0: ("rom0", 0x00000, 0x8000), 1: ("rom1", 0x0C000, 0x4000), 2: ("rom2", 0x10000, 0x10000),
             3: ("rom3", 0x20000, 0x4000), 4: ("tpsound", 0x08000, 0x2000), 5: ("blitrom", 0x24000, 0x8000),
+            6: ("rom6", 0x30000, 0x10000),
             8: ("rom0b", 0x00000, 0x8000), 9: ("rom1b", 0x0C000, 0x4000), 10: ("rom2b", 0x10000, 0x10000),
-            11: ("jfmcu", 0x21000, 0x1000)}
+            11: ("jfmcu", 0x21000, 0x1000), 12: ("rom4", 0x30000, 0x10000), 13: ("vlm", 0x2C000, 0x2000)}
 # board variant -> {channel id: window range of the images it reads}, from the board RTL; a read elsewhere returns 0
 _TP = {0: (0x00000, 0x08000), 1: (0x0C000, 0x10000), 2: (0x10000, 0x14000), 4: (0x08000, 0x0A000)}
 CHANNEL_IMAGES = {
@@ -171,14 +320,49 @@ CHANNEL_IMAGES = {
          10: (0x10000, 0x12000), 3: (0x20000, 0x22000)},                         # Time Pilot '84 (sprites on both ports)
 }
 CHANNEL_IMAGES[11] = CHANNEL_IMAGES[10]
+CHANNEL_IMAGES[12] = {1: (0x0C000, 0x10000), 2: (0x10000, 0x1C000), 12: (0x30000, 0x40000)}   # Green Beret
+CHANNEL_IMAGES[13] = {1: (0x0C000, 0x10000), 2: (0x16000, 0x20000), 10: (0x10000, 0x12000), 12: (0x30000, 0x40000)}  # Mikie
+CHANNEL_IMAGES[14] = {0: (0x00000, 0x08000), 1: (0x0C000, 0x10000), 2: (0x16000, 0x20000)}                          # Kicker
+CHANNEL_IMAGES[15] = {0: (0x00000, 0x08000), 1: (0x0C000, 0x10000), 2: (0x16000, 0x20000), 10: (0x10000, 0x12000),
+                      11: (0x21000, 0x22000)}                                                                       # Mega Zone
+CHANNEL_IMAGES[16] = {0: (0x00000, 0x06000), 8: (0x06000, 0x08000), 1: (0x0C000, 0x10000), 2: (0x18000, 0x20000),
+                      10: (0x10000, 0x12000), 11: (0x21000, 0x22000)}                                               # Pandora's Palace
+CHANNEL_IMAGES[17] = {0: (0x00000, 0x02000), 1: (0x0C000, 0x0E000), 2: (0x10000, 0x18000)}                          # Ping-Pong
+CHANNEL_IMAGES[18] = {0: (0x00000, 0x06000), 2: (0x16000, 0x20000), 10: (0x10000, 0x12000), 12: (0x30000, 0x38000),
+                      13: (0x2C000, 0x2E000)}                                                                       # Track & Field
+CHANNEL_IMAGES[19] = {0: (0x00000, 0x04000), 2: (0x16000, 0x20000), 10: (0x10000, 0x12000), 12: (0x30000, 0x3C000),
+                      13: (0x2C000, 0x2E000)}                                                                       # Super Basketball
+CHANNEL_IMAGES[20] = {0: (0x00000, 0x04000), 2: (0x18000, 0x20000), 12: (0x30000, 0x40000), 13: (0x2C000, 0x2E000)}  # Yie Ar Kung-Fu
+CHANNEL_IMAGES[21] = {2: (0x10000, 0x18000), 8: (0x00000, 0x04000), 12: (0x30000, 0x40000), 13: (0x2C000, 0x2E000)}  # Hyper Sports
+CHANNEL_IMAGES[22] = {2: (0x10000, 0x1C000), 8: (0x00000, 0x02000), 12: (0x30000, 0x38000)}                          # Road Fighter
+CHANNEL_IMAGES[23] = CHANNEL_IMAGES[12]                                                                             # Mr. Goemon
+CHANNEL_IMAGES[24] = {0: (0x00000, 0x08000), 12: (0x30000, 0x40000), 13: (0x2C000, 0x2E000)}                         # Jail Break
+CHANNEL_IMAGES[25] = {2: (0x10000, 0x1C000), 10: (0x10000, 0x1C000), 6: (0x30000, 0x3C000), 12: (0x30000, 0x3C000),
+                      11: (0x21000, 0x21800)}                                                                       # Finalizer
+CHANNEL_IMAGES[26] = {0: (0x00000, 0x08000), 1: (0x0C000, 0x0E000), 9: (0x0C000, 0x0E000), 4: (0x08000, 0x0A000)}  # Jungler board
+CHANNEL_IMAGES[27] = CHANNEL_IMAGES[26]                                                                             # Tactician
+CHANNEL_IMAGES[28] = CHANNEL_IMAGES[26]                                                                             # Loco-Motion
+CHANNEL_IMAGES[29] = {0: (0x00000, 0x04000), 2: (0x18000, 0x20000), 12: (0x30000, 0x40000), 13: (0x2C000, 0x2E000)}  # Yie Ar (Track & Field board)
+CHANNEL_IMAGES[30] = {0: (0x00000, 0x06000), 2: (0x18000, 0x20000), 10: (0x10000, 0x12000), 12: (0x30000, 0x38000),
+                      13: (0x2C000, 0x2E000)}                                                                       # Reaktor
 # board variant -> window ranges its PROM loaders take straight from index 0 (rtl/boards/*: load_prom)
 _TP_PROM = [(0x14000, 0x14400)]
 PROM_WINDOWS = {0: _TP_PROM, 3: _TP_PROM, 4: _TP_PROM, 5: _TP_PROM, 1: _TP_PROM, 2: [(0x20000, 0x20400)], 6: [], 7: [],
-                8: [(0x20000, 0x20400)], 9: [(0x24000, 0x24400)], 10: [(0x22000, 0x22800)], 11: [(0x22000, 0x22800)]}
+                8: [(0x20000, 0x20400)], 9: [(0x24000, 0x24400)], 10: [(0x22000, 0x22800)], 11: [(0x22000, 0x22800)],
+                12: [(0x24000, 0x24400)], 13: [(0x22000, 0x22800)], 14: [(0x22000, 0x22800)], 15: [(0x24000, 0x24400)],
+                16: [(0x24000, 0x24400)], 17: [(0x24000, 0x24400)], 18: [(0x24000, 0x24400)], 19: [(0x22000, 0x22800)],
+                20: [(0x24000, 0x24400)],
+                21: [(0x24000, 0x24400), DDR_WIN], 22: [(0x24000, 0x24400), DDR_WIN], 23: [(0x24000, 0x24400), DDR_WIN],
+                24: [(0x22000, 0x22800), DDR_WIN], 25: [(0x22000, 0x22800), DDR_WIN],
+                26: [(0x24000, 0x24400)], 27: [(0x24000, 0x24400)], 28: [(0x24000, 0x24400)],
+                29: [(0x24000, 0x24400)], 30: [(0x24000, 0x24400)]}
 
 # (machine, region) whose images may be cut to the board window: bikkuric tiles = 2 identical 16K halves,
 # 10-bit codes reach only the first (MAME ROM comment "1st and 2nd identical")
-REGION_TRUNCATE = {("bikkuric", "tiles")}
+REGION_TRUNCATE = {("bikkuric", "tiles"),
+                   ("jailbrek", "vlm"),         # 16K ROM, same data in both halves; the VLM reads 0000-1FFF
+                   ("pandoras", "mcu"),         # 8K ROM, the 8039 maps 0000-0FFF only (MAME i8039_map)
+                   ("shaolins", "tiles")}       # shaolinb 6000-byte region; charlayout reads 0000-3FFF only
 IGNORED_REGIONS = set()
 
 # (machine config, init) pairs the board implements, -> board variant byte
@@ -196,21 +380,67 @@ SUPPORTED = {
     ("circusc", "empty_init"): 9,
     ("tp84", "empty_init"): 10,
     ("tp84b", "empty_init"): 11,
+    ("gberet", "empty_init"): 12,
+    ("mikie", "empty_init"): 13,
+    ("shaolins", "empty_init"): 14,
+    ("megazone", "empty_init"): 15,
+    ("pandoras", "empty_init"): 16,
+    ("pingpong", "empty_init"): 17,
+    ("trackfld", "init_trackfld"): 18,
+    ("trackfldu", "init_trackfld"): 18,
+    ("trackfld", "init_trackfldnz"): 18,
+    ("sbasketb", "empty_init"): 19,
+    ("sbasketbu", "empty_init"): 19,
+    ("yiear", "empty_init"): 20,
+    ("hyperspt", "empty_init"): 21,
+    ("roadf", "empty_init"): 22,
+    ("roadfu", "empty_init"): 22,
+    ("gberet", "init_mrgoemon"): 23,
+    ("jailbrek", "empty_init"): 24,
+    ("finalizr", "empty_init"): 25,
+    ("jungler", "empty_init"): 26,
+    ("tactcian", "empty_init"): 27,
+    ("locomotn", "empty_init"): 28,
+    ("yieartf", "empty_init"): 29,
+    ("reaktor", "empty_init"): 30,
 }
 
 BOARD_FILE = {0: "rtl/boards/timeplt_board.sv", 3: "rtl/boards/timeplt_board.sv", 4: "rtl/boards/timeplt_board.sv",
               5: "rtl/boards/timeplt_board.sv", 1: "rtl/boards/pooyan_board.sv", 2: "rtl/boards/rocnrope_board.sv",
               6: "rtl/boards/tutankhm_board.sv", 7: "rtl/boards/tutankhm_board.sv",
               8: "rtl/boards/gyruss_board.sv", 9: "rtl/boards/circusc_board.sv",
-              10: "rtl/boards/tp84_board.sv", 11: "rtl/boards/tp84_board.sv"}
+              10: "rtl/boards/tp84_board.sv", 11: "rtl/boards/tp84_board.sv", 12: "rtl/boards/gberet/gberet_board.sv",
+              13: "rtl/boards/mikie/mikie_board.sv", 14: "rtl/boards/shaolins/shaolins_board.sv",
+              15: "rtl/boards/megazone/megazone_board.sv", 16: "rtl/boards/pandoras/pandoras_board.sv",
+              17: "rtl/boards/pingpong/pingpong_board.sv", 18: "rtl/boards/trackfld/trackfld_board.sv",
+              19: "rtl/boards/sbasketb/sbasketb_board.sv", 20: "rtl/boards/yiear/yiear_board.sv",
+              21: "rtl/boards/hyperspt/hyperspt_board.sv", 22: "rtl/boards/hyperspt/hyperspt_board.sv",
+              23: "rtl/boards/gberet/gberet_board.sv", 24: "rtl/boards/jailbrek/jailbrek_board.sv",
+              25: "rtl/boards/finalizr/finalizr_board.sv", 26: "rtl/boards/jungler/jungler_board.sv",
+              27: "rtl/boards/jungler/jungler_board.sv", 28: "rtl/boards/jungler/jungler_board.sv",
+              29: "rtl/boards/trackfld/trackfld_board.sv", 30: "rtl/boards/trackfld/trackfld_board.sv"}
 
 # init -> (index 1 byte 2 CPU ROM decode, unused)
-DECODE = {"init_rocnrope": (0x01, 0)}               # rocnrope_board: byte 0x703D patched on read
+DECODE = {"init_rocnrope": (0x01, 0),               # rocnrope_board: byte 0x703D patched on read
+          "init_trackfldnz": (0x04, 0)}             # trackfld_board: program ROM D6 / D7 swapped (MAME bitswap 6,7,5..0)
+# machine -> index 1 byte 2 bits ORed in: [1] = plain 6809 set of a KONAMI-1 board (decrypt off)
+MACHINE_DECODE = {"trackfldu": 0x02, "sbasketbu": 0x02, "roadfu": 0x02}
+
+
+def rom_dec_of(g):
+    return DECODE.get(g["init"], (0, 0))[0] | MACHINE_DECODE.get(g["machine"], 0)
 
 F_4WAY, F_WIDE, F_IMPULSE, F_VERT, F_ROT90 = 0x01, 0x02, 0x04, 0x10, 0x80
 WIDE_INITS, WIDE_MACHINES = set(), set()
 # index 1 byte 3 board flags: [0] IN1 controls follow IN0 in upright (MAME ladybug_p2_control_r)
 F2_P2_FOLLOWS_P1 = 0x01
+# [1] the board's battery RAM is the index-4 .nvm (Arcade-Konami82.sv nvram.v; hiscore held off for the game)
+F2_NVRAM = 0x02
+# machine -> battery RAM bytes saved as the .nvm (fleet rule: a board with NVRAM saves its NVRAM, no hiscore)
+NVRAM = {"trackfld": 0x800, "trackfldu": 0x800,     # 2800-2FFF, MAME NVRAM DEFAULT_ALL_0
+         "hyperspt": 0x800, "roadf": 0x800, "roadfu": 0x800,   # 3800-3FFF, DEFAULT_ALL_0
+         "yieartf": 0x800,                       # 2800-2FFF, DEFAULT_ALL_0 (Track & Field board)
+         "reaktor": 0x800}                       # AC00-AFFF (1 KB) at 000-3FF of the 2 KB image, upper half 0
 # PORT_CUSTOM_MEMBER handler -> port whose bits it returns
 CUSTOM_PORTS = {}
 
@@ -226,8 +456,32 @@ PORTS_BY_MACHINE = {"rocnrope": [("SYSTEM",), ("P1",), ("P2",), ("DSW1",), ("DSW
                     "gyruss":   [("SYSTEM",), ("P1",), ("P2",), ("DSW1",), ("DSW2",), ("DSW3",)],
                     "circusc":  [("SYSTEM",), ("P1",), ("P2",), ("DSW1",), ("DSW2",), ("DSW3",)],
                     "tp84":     [("SYSTEM",), ("P1",), ("P2",), ("DSW1",), ("DSW2",), ("DSW3",)],
-                    "tp84b":    [("SYSTEM",), ("P1",), ("P2",), ("DSW1",), ("DSW2",), ("DSW3",)]}
+                    "tp84b":    [("SYSTEM",), ("P1",), ("P2",), ("DSW1",), ("DSW2",), ("DSW3",)],
+                    "gberet":   [("SYSTEM",), ("P1",), ("P2",), ("DSW1",), ("DSW2",), ("DSW3",)],
+                    "mikie":    [("SYSTEM",), ("P1",), ("P2",), ("DSW1",), ("DSW2",), ("DSW3",)],
+                    "shaolins": [("SYSTEM",), ("P1",), ("P2",), ("DSW1",), ("DSW2",), ("DSW3",)],
+                    "megazone": [("IN0",), ("IN1",), ("IN2",), ("DSW1",), ("DSW2",), ("NONE",)],
+                    "pandoras": [("SYSTEM",), ("P1",), ("P2",), ("DSW1",), ("DSW2",), ("DSW3",)],
+                    "pingpong": [("SYSTEM",), ("INPUTS",), ("NONE",), ("DSW1",), ("DSW2",), ("NONE2",)],
+                    "trackfld": [("SYSTEM",), ("IN0",), ("IN1",), ("DSW1",), ("DSW2",), ("NONE",)],
+                    "sbasketb": [("SYSTEM",), ("P1",), ("P2",), ("DSW1",), ("DSW2",), ("NONE",)],
+                    "yiear":    [("SYSTEM",), ("P1",), ("P2",), ("DSW1",), ("DSW2",), ("DSW3",)],
+                    "hyperspt": [("SYSTEM",), ("P1_P2",), ("P3_P4",), ("DSW1",), ("DSW2",), ("NONE",)],
+                    "roadf":    [("SYSTEM",), ("P1",), ("P2",), ("DSW1",), ("DSW2",), ("NONE",)],
+                    "jailbrek": [("SYSTEM",), ("P1",), ("P2",), ("DSW1",), ("DSW2",), ("DSW3",)],
+                    "finalizr": [("SYSTEM",), ("P1",), ("P2",), ("DSW1",), ("DSW2",), ("DSW3",)],
+                    "jungler":  [("P1",), ("P2",), ("DSW1",), ("DSW2",), ("NONE",), ("NONE2",)]}
+PORTS_BY_MACHINE["tactcian"] = PORTS_BY_MACHINE["jungler"]
+PORTS_BY_MACHINE["yieartf"] = [("SYSTEM",), ("IN0",), ("IN1",), ("DSW1",), ("DSW2",), ("DSW3",)]
+PORTS_BY_MACHINE["reaktor"] = PORTS_BY_MACHINE["trackfld"]
+PORTS_BY_MACHINE["locomotn"] = PORTS_BY_MACHINE["jungler"]
+PORTS_BY_MACHINE["roadfu"] = PORTS_BY_MACHINE["roadf"]
+PORTS_BY_MACHINE["trackfldu"] = PORTS_BY_MACHINE["trackfld"]
+PORTS_BY_MACHINE["sbasketbu"] = PORTS_BY_MACHINE["sbasketb"]
 PORT_REWRITE = {}
+# machines whose DIP settings repeat a value under PORT_CONDITION (another DIP selects the meaning): one entry per
+# value, the first meaning with the others in parentheses (Tactician coinage: Coin Mode 1, then Mode 2)
+DIP_MERGE = {"tactcian"}
 
 # control ids (Arcade-Konami82.sv)
 CTL = {("JOYSTICK_UP", 1): 1, ("JOYSTICK_DOWN", 1): 2, ("JOYSTICK_LEFT", 1): 3, ("JOYSTICK_RIGHT", 1): 4,
@@ -243,7 +497,11 @@ CTL = {("JOYSTICK_UP", 1): 1, ("JOYSTICK_DOWN", 1): 2, ("JOYSTICK_LEFT", 1): 3, 
        **{(f"JOYSTICKRIGHT_{d}", pl): b + o for pl, b in ((1, 38), (2, 42)) for d, o in (("RIGHT", 0), ("LEFT", 1), ("DOWN", 2), ("UP", 3))}}
 TWIN_IDS = range(38, 50)
 # per-machine control overrides: Tutankham fires on A/B (or the right stick), Flash Bomb on X
-CTL_BY_MACHINE = {"tutankhm": {("JOYSTICKRIGHT_RIGHT", 1): 46, ("JOYSTICKRIGHT_LEFT", 1): 47,
+# Track & Field 4-player cabinet: players 3 / 4 and START3 / START4 have no MiSTer input here; their bits stay idle
+_TF_IDLE = {**{(f"BUTTON{b}", pl): 0 for b in (1, 2, 3) for pl in (3, 4)},
+            **{(st, pl): 0 for st in ("START3", "START4") for pl in (0, 1, 2, 3, 4)}}
+_HS_IDLE = {**_TF_IDLE, ("COIN4", 0): 0}            # Hyper Sports: Track & Field's 4-player panel and a 4th coin
+CTL_BY_MACHINE = {"trackfld": _TF_IDLE, "trackfldu": _TF_IDLE, "hyperspt": _HS_IDLE, "tutankhm": {("JOYSTICKRIGHT_RIGHT", 1): 46, ("JOYSTICKRIGHT_LEFT", 1): 47,
                                ("JOYSTICKRIGHT_RIGHT", 2): 48, ("JOYSTICKRIGHT_LEFT", 2): 49,
                                ("BUTTON2", 1): 7, ("BUTTON2", 2): 15}}
 BUTTONS_BY_MACHINE = {"tutankhm": {1: "Fire Right", 2: "Fire Left", 3: "Flash Bomb"},
@@ -251,12 +509,23 @@ BUTTONS_BY_MACHINE = {"tutankhm": {1: "Fire Right", 2: "Fire Left", 3: "Flash Bo
 TRACKBALL = {"TRACKBALL_X": 24, "TRACKBALL_Y": 28}   # ids 24-27 / 28-31 = counter bits 0-3
 IGNORED_TYPES = {"UNUSED", "UNKNOWN"}
 WORKING_HERE = set()
+# sets MAME lists on a supported board that are left out (reason)
+SKIPPED_SETS = {"locoboot": "incomplete dump: its program runs on cottong's graphics ROMs, wrong tiles in MAME"}
 RACK_HOLD, RACK_TOGGLE = 36, 37                     # Rack Test cheat button (no default pad mapping)
 
 SERIES_BY_PARENT = {"timeplt": ("Time Pilot", "Shooter"), "pooyan": ("Pooyan", "Shooter"), "rocnrope": ("Roc'n Rope", "Platform"),
                     "tutankhm": ("Tutankham", "Maze"), "junofrst": ("Juno First", "Shooter"),
                     "gyruss": ("Gyruss", "Shooter"), "circusc": ("Circus Charlie", "Platform"),
-                    "tp84": ("Time Pilot '84", "Shooter")}
+                    "tp84": ("Time Pilot '84", "Shooter"), "gberet": ("Green Beret", "Action"),
+                    "mikie": ("Mikie", "Action"), "kicker": ("Shao-lin's Road", "Fighter"),
+                    "megazone": ("Mega Zone", "Shooter"), "pandoras": ("Pandora's Palace", "Platform"),
+                    "pingpong": ("Konami's Ping-Pong", "Sports"), "trackfld": ("Track & Field", "Sports"),
+                    "sbasketb": ("Super Basketball", "Sports"), "yiear": ("Yie Ar Kung-Fu", "Fighter"),
+                    "hyperspt": ("Hyper Sports", "Sports"), "roadf": ("Road Fighter", "Racing"),
+                    "mrgoemon": ("Mr. Goemon", "Platform"), "jailbrek": ("Jail Break", "Action"),
+                    "finalizr": ("Finalizer", "Shooter"), "jungler": ("Jungler", "Maze"),
+                    "tactcian": ("Tactician", "Shooter"), "locomotn": ("Loco-Motion", "Puzzle"),
+                    "reaktor": ("Reaktor", "Action")}
 REGION_WORDS = [("US", "US"), ("Japan", "Japan"), ("Spanish", "Spain"), ("Italian", "Italy"), ("French", "France"),
                 ("Brazil", "Brazil"), ("Argentina", "Argentina"), ("Greek", "Greece"), ("Hungarian", "Hungary")]
 
@@ -265,12 +534,13 @@ REGION_WORDS = [("US", "US"), ("Japan", "Japan"), ("Spanish", "Spain"), ("Italia
 GAME_RE = re.compile(r'^GAME\(\s*([\w?]+),\s*(\w+),\s*(\w+),\s*(\w+),\s*(\w+),\s*(\w+),\s*(\w+),\s*(ROT\d+),\s*"([^"]*)",\s*"([^"]*)",\s*([^)]*)\)', re.M)
 LOAD16_RE = re.compile(r'ROM_LOAD16_BYTE\(\s*"([^"]+)",\s*(0x[0-9a-fA-F]+),\s*(0x[0-9a-fA-F]+),\s*CRC\(([0-9a-fA-F]+)\)')
 LOAD_RE = re.compile(r'ROM_LOAD\(\s*"([^"]+)",\s*(0x[0-9a-fA-F]+),\s*(0x[0-9a-fA-F]+),\s*(?:BAD_DUMP\s+)?CRC\(([0-9a-fA-F]+)\)')
+IGNORE_RE = re.compile(r'ROM_IGNORE\(\s*(0x[0-9a-fA-F]+)\s*\)')
 CONT_RE = re.compile(r'ROM_CONTINUE\(\s*(0x[0-9a-fA-F]+),\s*(0x[0-9a-fA-F]+)\s*\)')
 NIB_RE = re.compile(r'ROM_LOAD_NIB_(LOW|HIGH)\s*\(\s*"([^"]+)",\s*(0x[0-9a-fA-F]+),\s*(0x[0-9a-fA-F]+),\s*CRC\(([0-9a-fA-F]+)\)')
 RELOAD_RE = re.compile(r'ROM_RELOAD\(\s*(0x[0-9a-fA-F]+),\s*(0x[0-9a-fA-F]+)\s*\)')
 FILL_RE = re.compile(r'ROM_FILL\(\s*(0x[0-9a-fA-F]+),\s*(0x[0-9a-fA-F]+),\s*(0x[0-9a-fA-F]+)\s*\)')
 COPY_RE = re.compile(r'ROM_COPY\(\s*"([^"]+)",\s*(0x[0-9a-fA-F]+),\s*(0x[0-9a-fA-F]+),\s*(0x[0-9a-fA-F]+)\s*\)')
-REGION_RE = re.compile(r'ROM_REGION(?:16_BE)?\(\s*(0x[0-9a-fA-F]+),\s*"([^"]+)"')
+REGION_RE = re.compile(r'ROM_REGION(?:16_BE)?\(\s*(?:(\d+)\s*\*\s*)?(0x[0-9a-fA-F]+),\s*"([^"]+)"')   # megazone: 2*0x10000
 MACRO_RE = re.compile(r'\b(PORT_\w+|INPUT_PORTS_\w+)\b(\s*\(((?:[^()"]|"[^"]*"|\([^()]*\))*)\))?')
 
 
@@ -294,7 +564,7 @@ def parse_roms(src, setname):
         if "NO_DUMP" in line:
             continue                                   # never dumped; MAME runs without it
         if (r := REGION_RE.search(line)):
-            region, rsize, last = r.group(2), int(r.group(1), 16), None
+            region, rsize, last = r.group(3), int(r.group(1) or 1) * int(r.group(2), 16), None
         elif (l := LOAD_RE.search(line)):
             name, off, length, crc = l.group(1), int(l.group(2), 16), int(l.group(3), 16), l.group(4).lower()
             last = dict(name=name, crc=crc, src=0, dst=off, len=length, flen=length, region=region, rsize=rsize)
@@ -305,6 +575,8 @@ def parse_roms(src, setname):
             last = dict(name=name, crc=crc, src=0, dst=off >> 1, len=length, flen=length,
                         region=f"{region}_{'lo' if off & 1 else 'hi'}", rsize=rsize // 2)
             segs.append(last)
+        elif (ig := IGNORE_RE.search(line)):
+            last["flen"] += int(ig.group(1), 16)          # file longer than the load: MRA part gets offset / length
         elif (c := CONT_RE.search(line)):
             off, length = int(c.group(1), 16), int(c.group(2), 16)
             nxt = dict(last, src=last["src"] + last["len"], dst=off, len=length)
@@ -470,14 +742,30 @@ def parse_inputs(src):
 
 def place(segs, setname, machine):
     """-> {ioctl index: [segment with addr]}"""
-    over = REGION_OVERRIDE.get(machine, {})
+    over = REGION_OVERRIDE.get(setname, REGION_OVERRIDE.get(machine, {}))
+
+    def cut(s):
+        """a load that spans several pieces of a split region -> one segment per piece (all of it, or an error)"""
+        if over.get(s["region"]) != "split":
+            return [s]
+        e = s["dst"] + s["len"]
+        tups = REGION_SPLIT.get(setname, REGION_SPLIT.get(machine))[s["region"]]
+        pieces = [(max(s["dst"], lo), min(e, lo + ln)) for lo, ln, _ in tups if max(s["dst"], lo) < min(e, lo + ln)]
+        if len(pieces) <= 1:
+            return [s]
+        if sum(b - a for a, b in pieces) != s["len"]:
+            raise SystemExit(f"{setname}: {s['name']} is only partly inside the splits of {s['region']}")
+        return [dict(s, dst=a, len=b - a, **({} if s.get("fill") is not None else {"src": s["src"] + a - s["dst"]}))
+                for a, b in pieces]
+
     out = {}
-    for s in segs:
+    for s in [p for s0 in segs for p in cut(s0)]:
         if s["region"] in over:
             if over[s["region"]] is None:
                 continue
             if over[s["region"]] == "split":
-                lo, ln, bs = next(t for t in REGION_SPLIT[machine][s["region"]] if t[0] <= s["dst"] < t[0] + t[1])
+                split = REGION_SPLIT.get(setname, REGION_SPLIT.get(machine))
+                lo, ln, bs = next(t for t in split[s["region"]] if t[0] <= s["dst"] < t[0] + t[1])
                 if s["dst"] + s["len"] > lo + ln:
                     raise SystemExit(f"{setname}: {s['name']} crosses a split of {s['region']}")
                 s = dict(s, dst=s["dst"] - lo)
@@ -633,6 +921,14 @@ def input_config(g, ports):
         level = 0xFF
         for f in fields:
             level = (level & ~f["mask"]) | (f["default"] & f["mask"])
+            if f["kind"] == "dip" and g["machine"] in DIP_MERGE:
+                merged = {}
+                for v, n in f["settings"]:
+                    merged.setdefault(v, [])
+                    if n not in merged[v]:
+                        merged[v].append(n)
+                f = dict(f, settings=[(v, " ".join((ns[0] + "".join(f" ({x})" for x in ns[1:])).split()))
+                                      for v, ns in merged.items()])
             if f["kind"] == "dip":
                 lo = (f["mask"] & -f["mask"]).bit_length() - 1
                 hi = f["mask"].bit_length() - 1
@@ -714,7 +1010,17 @@ def parse_hiscores(path):
 HISCORES = parse_hiscores(HISCORE_DAT) if HISCORE_DAT.exists() else {}
 
 
+def nvram_xml(size):
+    return f"""
+    <!-- Index 4: battery RAM -->
+    <rom index="4"></rom>
+    <nvram index="4" size="{size}"></nvram>
+"""
+
+
 def hiscore_xml(g):
+    if g["machine"] in NVRAM:
+        return nvram_xml(NVRAM[g["machine"]])
     lines = HISCORES.get(g["name"])
     if not lines:
         return ""
@@ -729,7 +1035,9 @@ def hiscore_xml(g):
     rows = "\n".join(f"            {a >> 24 & 0xFF:02X} {a >> 16 & 0xFF:02X} {a >> 8 & 0xFF:02X} {a & 0xFF:02X} "
                       f"{n >> 8:02X} {n & 0xFF:02X} {s:02X} {e:02X}" for a, n, s, e in ents)
     total = sum(n for _, n, _, _ in ents)
-    ref = next((k for k in HISCORE_INIT_FRAME if HISCORES.get(k) == lines), None)
+    # the set's own measured init frame first; else one measured on a set with identical hiscore.dat lines
+    ref = g["name"] if g["name"] in HISCORE_INIT_FRAME else \
+        next((k for k in HISCORE_INIT_FRAME if HISCORES.get(k) == lines), None)
     if ref is None:
         print(f'{g["name"]}: no measured hiscore init frame yet, hiscore omitted')
         return ""
@@ -1119,8 +1427,8 @@ def mra(g, games, segs, build_inputs, with_art=False):
 
     dip_lines = "\n".join(f'        <dip name="{n}" bits="{b}" ids="{i}"' + (f' values="{v}"' if v else "") + "/>"
                           for n, b, i, v in dips)
-    rom_dec, _ = DECODE.get(g["init"], (0, 0))
-    flags2 = 0
+    rom_dec = rom_dec_of(g)
+    flags2 = F2_NVRAM if g["machine"] in NVRAM else 0
     dip_ports = input_config.dip_ports
     dipsel = [dip_ports.index(p) if p in dip_ports else 0x80 for p in range(len(PORTS))]
     cfg = [variant, flags, rom_dec, flags2] + idle + dipsel + imap + rom_map
@@ -1205,6 +1513,7 @@ def remark(g):
 
 def safe(name):
     name = re.sub(r'\?', "", name)                     # "bootleg?" -> "bootleg"
+    name = re.sub(r'\s*:\s*', " - ", name)                # "Finalizer: Super Transformation"
     return re.sub(r'\s*/\s*', " - ", re.sub(r'[\\:*"<>|]', "-", name))
 
 
@@ -1227,13 +1536,19 @@ def load_source(files):
     return out
 
 
+def xml_amp(text):
+    """A bare '&' in a title, remark or series ('Track & Field') is not well-formed XML: write it as &amp;."""
+    return re.sub(r"&(?!(?:amp|lt|gt|quot|apos|#[0-9]+|#x[0-9A-Fa-f]+);)", "&amp;", text)
+
+
 def main():
     src = load_source(sys.argv[1].split(","))
     out_dir = Path(sys.argv[2])
     games = parse_games(src)
     build_inputs = parse_inputs(src)
     names = sys.argv[3:] or [n for n, g in games.items()
-                             if (g["machine"], g["init"]) in SUPPORTED and (g["working"] or n in WORKING_HERE)]
+                             if (g["machine"], g["init"]) in SUPPORTED and (g["working"] or n in WORKING_HERE)
+                             and n not in SKIPPED_SETS]
     for name in names:
         g = games[name]
         if (g["machine"], g["init"]) not in SUPPORTED:
@@ -1242,7 +1557,7 @@ def main():
         for root, with_art in [(out_dir, False)] + ([(out_dir / "_artwork", True)] if art_zip(g, games) else []):
             path = out_path(root, g, games)
             path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text(mra_tidy.tidy(mra(g, games, segs, build_inputs, with_art)))
+            path.write_text(xml_amp(mra_tidy.tidy(mra(g, games, segs, build_inputs, with_art))))
             print(f'{name:12s} {path.relative_to(out_dir)}')
 
 

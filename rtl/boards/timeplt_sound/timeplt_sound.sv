@@ -6,6 +6,7 @@ module timeplt_sound
     input  logic        clk,
     input  logic        reset,
     input  logic        pause,
+    input  logic        loco,           // Loco-Motion memory map (Jungler board)
 
     output logic [12:0] rom_a,
     input  logic  [7:0] rom_q,
@@ -20,8 +21,8 @@ module timeplt_sound
 
     output chip_pool_pkg::z80r_i_t   z80_1_i,
     input  chip_pool_pkg::z80r_o_t   z80_1_o,
-    output chip_pool_pkg::ay_i_t  [1:0] ay_i,
-    input  chip_pool_pkg::ay_o_t  [1:0] ay_o,
+    output chip_pool_pkg::ay8910_i_t [1:0] ay_i,
+    input  chip_pool_pkg::ay8910_o_t [1:0] ay_o,
     output logic signed [15:0] audio,
 
     output ram_pool_pkg::pram_i_t [8:0] pr_i,
@@ -69,12 +70,14 @@ always_ff @(posedge clk) begin
     else if (~m1_n & ~iorq_n)      irq_ff <= 1'b0;
 end
 
+// Time Pilot map: ROM 0000-2FFF, RAM 3000 (1K, mirrored to 3FFF), AY 4000-7FFF, filters 8000-FFFF.
+// Loco-Motion map: ROM 0000-1FFF, RAM 2000 (1K, mirrored to 2FFF), filters 3000-3FFF, AY 4000-7FFF.
 wire mem    = ~mreq_n & rfsh_n;
-wire cs_rom = mem && a[15:12] < 4'h3;
-wire cs_ram = mem && a[15:12] == 4'h3;
+wire cs_rom = mem && (loco ? a[15:13] == 3'b000 : a[15:12] < 4'h3);
+wire cs_ram = mem && (loco ? a[15:12] == 4'h2 : a[15:12] == 4'h3);
 wire cs_ay1 = mem && a[15:13] == 3'b010;
 wire cs_ay2 = mem && a[15:13] == 3'b011;
-wire cs_flt = mem && a[15];
+wire cs_flt = mem && (loco ? a[15:12] == 4'h3 : a[15]);
 
 logic [7:0] rom_d, ram_d;
 logic       rom_hi = 1'b0;
@@ -117,27 +120,45 @@ wire ay2_bc1  = cs_ay2 & ((~wr_n & a[12]) | (~rd_n & ~a[12]));
 logic [7:0] ay1_do, ay2_do;
 logic [7:0] ay1_a, ay1_b, ay1_c, ay2_a, ay2_b, ay2_c;
 
+// Channel level for the filter stage: the chip's legacy-curve value (-4096..12288, 32768 = 1.0) with its idle level removed,
+// 0..255 (volume 15 = 256, clamped).
+function automatic [7:0] ay_lvl(input signed [15:0] cv);
+    logic [15:0] u;
+    begin
+        u = cv + 16'sd4096;
+        ay_lvl = u[14] ? 8'd255 : u[13:6];
+    end
+endfunction
+
+assign ay_i[0].rst    = reset;
 assign ay_i[0].ce     = cpu_ce;
+assign ay_i[0].sel    = 1'b1;
+assign ay_i[0].bc2    = 1'b1;
 assign ay_i[0].bdir   = ay1_bdir;
 assign ay_i[0].bc1    = ay1_bc1;
 assign ay_i[0].din    = cpu_do;
 assign ay_i[0].ioa_in = latch;
 assign ay_i[0].iob_in = timer;
+assign ay_i[0].ym = 1'b0;
 assign ay1_do = ay_o[0].dout;
-assign ay1_a = ay_o[0].a;
-assign ay1_b = ay_o[0].b;
-assign ay1_c = ay_o[0].c;
+assign ay1_a = ay_lvl(ay_o[0].ch_val[15:0]);
+assign ay1_b = ay_lvl(ay_o[0].ch_val[31:16]);
+assign ay1_c = ay_lvl(ay_o[0].ch_val[47:32]);
 
+assign ay_i[1].rst    = reset;
 assign ay_i[1].ce     = cpu_ce;
+assign ay_i[1].sel    = 1'b1;
+assign ay_i[1].bc2    = 1'b1;
 assign ay_i[1].bdir   = ay2_bdir;
 assign ay_i[1].bc1    = ay2_bc1;
 assign ay_i[1].din    = cpu_do;
 assign ay_i[1].ioa_in = 8'hFF;
 assign ay_i[1].iob_in = 8'hFF;
+assign ay_i[1].ym = 1'b0;
 assign ay2_do = ay_o[1].dout;
-assign ay2_a = ay_o[1].a;
-assign ay2_b = ay_o[1].b;
-assign ay2_c = ay_o[1].c;
+assign ay2_a = ay_lvl(ay_o[1].ch_val[15:0]);
+assign ay2_b = ay_lvl(ay_o[1].ch_val[31:16]);
+assign ay2_c = ay_lvl(ay_o[1].ch_val[47:32]);
 
 always_comb begin
     if      (cs_rom)          cpu_di = rom_d;
@@ -247,7 +268,11 @@ wire  signed [27:0] dc_step = dc_diff >>> 12;
 always_ff @(posedge clk) if (f_ce) dc_avg <= dc_avg + dc_step[26:0];
 
 wire signed [20:0] ay_ac    = $signed({2'b00, mix, 8'd0}) - $signed({2'b00, dc_avg[26:8]});
-wire signed [19:0] ay_gain  = tc_en ? {{2{ay_ac[20]}}, ay_ac[20:3]} : ay_ac[20:1];
+// AY gain (x/256 per channel-level unit): the 0.60 route level of a Time Pilot sound board; the Loco-Motion map boards
+// (Jungler, Tactician, Loco-Motion) run at half of it, the Time Pilot '84 board at a quarter.
+wire signed [9:0]  ay_k     = tc_en ? 10'sd10 : loco ? 10'sd19 : 10'sd38;
+wire signed [30:0] ay_prod  = ay_ac * ay_k;
+wire signed [19:0] ay_gain  = ay_prod[27:8];
 wire signed [15:0] ay_audio = ay_gain > 20'sd32767 ? 16'sd32767 : ay_gain < -20'sd32768 ? -16'sd32768 : ay_gain[15:0];
 
 // Each term in its own signed wire: one unsigned operand (a concatenation) makes the whole expression unsigned, >>> included.

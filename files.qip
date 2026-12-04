@@ -16,6 +16,19 @@ set_global_assignment -name SYSTEMVERILOG_FILE rtl/boards/circusc/circusc_board.
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/boards/circusc/circusc_sound.sv
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/boards/tp84/tp84_board.sv
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/boards/tp84/tp84_sound.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/boards/gberet/gberet_board.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/boards/mikie/mikie_board.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/boards/shaolins/shaolins_board.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/boards/megazone/megazone_board.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/boards/pandoras/pandoras_board.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/boards/pingpong/pingpong_board.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/boards/trackfld/trackfld_board.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/boards/sbasketb/sbasketb_board.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/boards/yiear/yiear_board.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/boards/hyperspt/hyperspt_board.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/boards/jailbrek/jailbrek_board.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/boards/finalizr/finalizr_board.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/boards/jungler/jungler_board.sv
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/rodimus/k084/k084.sv
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/art/artwork.sv
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/art/art_resample.sv
@@ -25,14 +38,11 @@ set_global_assignment -name SYSTEMVERILOG_FILE rtl/art/inflate.sv
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/rodimus/t80sv/t80sv_all.sv
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/rodimus/t48sv/t48sv_all.sv
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/rodimus/tc8830f/tc8830f.sv
-set_global_assignment -name VERILOG_FILE rtl/cpu/MC6809/mc6809is.v
-set_global_assignment -name VERILOG_FILE rtl/sound/jt49/hdl/jt49.v
-set_global_assignment -name VERILOG_FILE rtl/sound/jt49/hdl/jt49_bus.v
-set_global_assignment -name VERILOG_FILE rtl/sound/jt49/hdl/jt49_div.v
-set_global_assignment -name VERILOG_FILE rtl/sound/jt49/hdl/jt49_cen.v
-set_global_assignment -name VERILOG_FILE rtl/sound/jt49/hdl/jt49_eg.v
-set_global_assignment -name VERILOG_FILE rtl/sound/jt49/hdl/jt49_exp.v
-set_global_assignment -name VERILOG_FILE rtl/sound/jt49/hdl/jt49_noise.v
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/rodimus/vlm5030/vlm5030_lpc.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/rodimus/m6809sv/m6809sv_core.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/rodimus/m6809sv/m6809sv.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/rodimus/ay8910sv/ay8910sv.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/rodimus/ay8910sv/ay8910sv_fleet.sv
 set_global_assignment -name VERILOG_FILE rtl/sound/jt89/hdl/jt89.v
 set_global_assignment -name VERILOG_FILE rtl/sound/jt89/hdl/jt89_noise.v
 set_global_assignment -name VERILOG_FILE rtl/sound/jt89/hdl/jt89_vol.v
@@ -41,6 +51,7 @@ set_global_assignment -name VERILOG_FILE rtl/sound/jt89/hdl/jt89_tone.v
 
 set_global_assignment -name VERILOG_FILE rtl/mister_custom/pause.v
 set_global_assignment -name VERILOG_FILE rtl/mister_custom/hiscore.v
+set_global_assignment -name VERILOG_FILE rtl/mister_custom/nvram.v
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/mister_custom/controllers.sv
 
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/ram_rom/sdram_rom.sv
@@ -48,3 +59,5 @@ set_global_assignment -name SYSTEMVERILOG_FILE rtl/ram_rom/sdram_phase_cal.sv
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/ram_rom/sdram_phase_ctl.sv
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/ram_rom/sdram.sv
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/ram_rom/dpram_dc.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/ram_rom/ddr_rom.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/ram_rom/ddr_arb.sv

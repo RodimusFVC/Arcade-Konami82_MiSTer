@@ -1,0 +1,80 @@
+<misterromdescription>
+    <name>Jackler (Bootleg Of Jungler)</name>
+    <region>World</region>
+    <homebrew>no</homebrew>
+    <bootleg>yes</bootleg>
+    <version></version>
+    <alternative></alternative>
+    <platform></platform>
+    <series>Jungler</series>
+    <year>1982</year>
+    <manufacturer>bootleg</manufacturer>
+    <category>Maze</category>
+
+    <setname>jackler</setname>
+    <parent>jungler</parent>
+    <mameversion>0289</mameversion>
+    <rbf>Konami82</rbf>
+    <about></about>
+
+    <resolution>15kHz</resolution>
+    <rotation>vertical (cw)</rotation>
+    <flip>yes</flip>
+
+    <players>2 (alternating)</players>
+    <joystick>4-way</joystick>
+    <special_controls></special_controls>
+    <num_buttons>1</num_buttons>
+    <buttons names="Fire,-,-,-,Coin,Start 1P,Start 2P,Pause,-,-,-" default="A,Select,Start,R,L"/>
+
+    <switches default="BF">
+        <dip name="Coin A" bits="0,2" ids="4C/1C,3C/1C,2C/1C,4C/3C,1C/1C,1C/2C,1C/3C,1C/4C" values="1,2,3,0,7,6,5,4"/>
+        <dip name="Coin B" bits="3,5" ids="4C/1C,3C/1C,2C/1C,4C/3C,1C/1C,1C/2C,1C/3C,1C/4C" values="1,2,3,0,7,6,5,4"/>
+        <dip name="Cabinet" bits="6" ids="Upright,Cocktail"/>
+        <dip name="Test (255 lives)" bits="7" ids="Off,On" values="1,0"/>
+    </switches>
+
+    <!-- Index 0: ROM -->
+    <rom index="0" md5="none" zip="jackler.zip|jungler.zip">
+        <part crc="3fc0d149" name="jackler_j1.r1"/>
+        <part crc="5f482c7d" name="jackler_j2.r2"/>
+        <part crc="3dcc03da" name="jungr3"/>
+        <part crc="f92e9940" name="jungr4"/>
+        <part crc="4190c6c0" name="jackler_j5.r9" offset="0x0" length="0x800"/>
+        <part crc="5c001c66" name="jackler_j6.r10"/>
+        <part repeat="0x800">00</part>
+        <part crc="f86999c3" name="1b"/>
+        <part repeat="0x1000">00</part>
+        <part repeat="0x1C000">00</part>
+        <part crc="55a7e6d1" name="18s030.8b"/>
+        <part crc="d223f7b8" name="tbp24s10.9d"/>
+        <part crc="c59c51b7" name="82s129.10g"/>
+    </rom>
+
+    <!-- Index 1: Config -->
+    <rom index="1">
+        <part>
+            1A 91 00 00 FF FF FF BF FF FF 80 80 80 00 80 80
+            09 00 16 05 03 04 12 11 01 0A 00 0D 0C 0B 14 13
+            00 00 00 00 00 00 00 02 00 00 00 00 00 00 00 00
+            00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+            00 02 00 00 03 00 00 00 00 02 00 00 00 00 00 00
+            F0 F0 91 F4 FF FF FF FF FF FF FF FF FF FF FF FF
+        </part>
+    </rom>
+
+    <!-- Index 3: Hiscore -->
+    <rom index="3" md5="none">
+        <part>
+            00 31 80 00 00 FF 00 02 00 02 00 01 11 11 00 00
+            00 00 99 40 00 A0 00 5B
+            00 00 99 1C 00 03 00 02
+        </part>
+    </rom>
+    <!-- Index 4: NVRAM -->
+    <rom index="4"></rom>
+    <nvram index="4" size="163"></nvram>
+
+    <remark>Jackler (Bootleg Of Jungler)</remark>
+    <mratimestamp>20261015000000</mratimestamp>
+</misterromdescription>
