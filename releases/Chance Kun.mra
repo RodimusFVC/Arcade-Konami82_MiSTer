@@ -33,6 +33,18 @@
         <dip name="Coin A" bits="8" ids="2C/1C,1C/1C" values="1,0"/>
     </switches>
 
+    <!-- Index 1: Config -->
+    <rom index="1">
+        <part>
+            05 90 00 00 FF FF FF 7F FF FF 80 80 80 00 01 80
+            11 12 21 13 00 00 00 00 08 00 06 07 05 20 00 00
+            00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+            00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+            00 03 05 00 07 00 00 00 00 00 00 00 00 00 00 00
+            F0 F0 F0 F1 F1 F2 F2 F4 FF FF FF FF FF FF FF FF
+        </part>
+    </rom>
+
     <!-- Index 0: ROM -->
     <rom index="0" md5="none" zip="chkun.zip">
         <part crc="c5879f9b" name="n1.16a" offset="0x0" length="0x2000"/>
@@ -54,18 +66,6 @@
     <rom index="2" md5="none" zip="chkun.zip">
         <part crc="d5ca802d" name="v1.8k"/>
         <part crc="70e902eb" name="v2.9k"/>
-    </rom>
-
-    <!-- Index 1: Config -->
-    <rom index="1">
-        <part>
-            05 90 00 00 FF FF FF 7F FF FF 80 80 80 00 01 80
-            11 12 21 13 00 00 00 00 08 00 06 07 05 20 00 00
-            00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
-            00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
-            00 03 05 00 07 00 00 00 00 00 00 00 00 00 00 00
-            F0 F0 F0 F1 F1 F2 F2 F4 FF FF FF FF FF FF FF FF
-        </part>
     </rom>
 
     <remark>Chance Kun (Japan) (Peni)</remark>

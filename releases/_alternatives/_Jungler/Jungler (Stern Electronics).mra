@@ -34,6 +34,18 @@
         <dip name="Test (255 lives)" bits="7" ids="Off,On" values="1,0"/>
     </switches>
 
+    <!-- Index 1: Config -->
+    <rom index="1">
+        <part>
+            1A 91 00 00 FF FF FF BF FF FF 80 80 80 00 80 80
+            09 00 16 05 03 04 12 11 01 0A 00 0D 0C 0B 14 13
+            00 00 00 00 00 00 00 02 00 00 00 00 00 00 00 00
+            00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+            00 02 00 00 03 00 00 00 00 02 00 00 00 00 00 00
+            F0 F0 91 F4 FF FF FF FF FF FF FF FF FF FF FF FF
+        </part>
+    </rom>
+
     <!-- Index 0: ROM -->
     <rom index="0" md5="none" zip="junglers.zip|jungler.zip">
         <part crc="edd71b28" name="5c"/>
@@ -49,18 +61,6 @@
         <part crc="55a7e6d1" name="18s030.8b"/>
         <part crc="d223f7b8" name="tbp24s10.9d"/>
         <part crc="c59c51b7" name="82s129.10g"/>
-    </rom>
-
-    <!-- Index 1: Config -->
-    <rom index="1">
-        <part>
-            1A 91 00 00 FF FF FF BF FF FF 80 80 80 00 80 80
-            09 00 16 05 03 04 12 11 01 0A 00 0D 0C 0B 14 13
-            00 00 00 00 00 00 00 02 00 00 00 00 00 00 00 00
-            00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
-            00 02 00 00 03 00 00 00 00 02 00 00 00 00 00 00
-            F0 F0 91 F4 FF FF FF FF FF FF FF FF FF FF FF FF
-        </part>
     </rom>
 
     <!-- Index 3: Hiscore -->

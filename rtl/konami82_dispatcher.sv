@@ -301,6 +301,10 @@ chip_pool_pkg::sn76489_i_t       gb_sn76489_i, pg_sn76489_i, tf_sn76489_i, sb_sn
                                  hs_sn76489_i, jb_sn76489_i, fz_sn76489_i;
 chip_pool_pkg::sn76489_o_t [2:0] sn76489_o;
 
+reg  [9:0] sn_dc_div = 10'd0;
+always @(posedge clk) sn_dc_div <= sn_dc_div + 10'd1;
+wire       sn_dc_tick = (sn_dc_div == 10'd0);
+
 genvar si;
 generate
     for (si = 0; si < 3; si = si + 1) begin : g_sn76489
@@ -311,13 +315,20 @@ generate
         else if (si == 1) begin : gc assign i = is_mk ? mk_sn76489_i[si] : is_sl ? sl_sn76489_i[si] :
                                                 is_t8 ? t8_sn76489_i[si] : cc_sn76489_i[si]; end
         else              begin : gt assign i = t8_sn76489_i[si]; end
-        wire [10:0] sound;
-        wire        ready;
-        jt89 sn76489
+        wire signed [10:0] snd_u;                   // real chip's output, 0..1020
+        wire               ready;
+        sn76489sv #(.VARIANT(1)) sn76489            // SN76489A on every Konami82 board
         (
-            .rst(i.rst), .clk(clk), .clk_en(i.ce), .wr_n(i.wr_n), .cs_n(i.cs_n), .din(i.din), .sound(sound), .ready(ready)
+            .rst(i.rst), .clk(clk), .ce(i.ce), .wr_n(i.wr_n), .cs_n(i.cs_n), .din(i.din), .sound(snd_u), .ready(ready)
         );
-        assign sn76489_o[si].sound = sound; assign sn76489_o[si].ready = ready;
+        // the boards' mixers take a bipolar +-1020 swing: remove the DC (leaky integrator, 2^-15 per sn_dc_tick),
+        // double it, saturate to 11 bits
+        reg  signed [25:0] dc = 26'sd0;
+        wire signed [12:0] x  = $signed({2'b00, snd_u}) - $signed({{2{dc[25]}}, dc[25:15]});
+        wire signed [13:0] x2 = {x, 1'b0};
+        always @(posedge clk) if (sn_dc_tick) dc <= dc + {{13{x[12]}}, x};
+        assign sn76489_o[si].sound = (x2 > 14'sd1023) ? 11'sd1023 : (x2 < -14'sd1023) ? -11'sd1023 : x2[10:0];
+        assign sn76489_o[si].ready = ready;
     end
 endgenerate
 

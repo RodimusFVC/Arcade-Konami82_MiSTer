@@ -35,6 +35,18 @@
         <dip name="Coin Mode" bits="8" ids="Mode 1,Mode 2"/>
     </switches>
 
+    <!-- Index 1: Config -->
+    <rom index="1">
+        <part>
+            1B 91 00 00 FF FF C0 00 FF FF 80 80 00 01 80 80
+            09 06 16 05 03 04 12 11 01 0A 0E 0D 0C 0B 14 13
+            00 00 00 00 00 00 00 02 00 00 00 00 00 00 00 00
+            00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+            00 03 00 00 04 00 00 00 00 03 00 00 00 00 00 00
+            F0 F0 F0 91 F4 FF FF FF FF FF FF FF FF FF FF FF
+        </part>
+    </rom>
+
     <!-- Index 0: ROM -->
     <rom index="0" md5="none" zip="tactcian.zip">
         <part crc="99163e39" name="tacticia.001"/>
@@ -51,18 +63,6 @@
         <part crc="b7ef83b7" name="tact6331.002"/>
         <part crc="a92796f2" name="tact6301.003"/>
         <part crc="88b0b511" name="tact6301.004"/>
-    </rom>
-
-    <!-- Index 1: Config -->
-    <rom index="1">
-        <part>
-            1B 91 00 00 FF FF C0 00 FF FF 80 80 00 01 80 80
-            09 06 16 05 03 04 12 11 01 0A 0E 0D 0C 0B 14 13
-            00 00 00 00 00 00 00 02 00 00 00 00 00 00 00 00
-            00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
-            00 03 00 00 04 00 00 00 00 03 00 00 00 00 00 00
-            F0 F0 F0 91 F4 FF FF FF FF FF FF FF FF FF FF FF
-        </part>
     </rom>
 
     <!-- Index 3: Hiscore -->

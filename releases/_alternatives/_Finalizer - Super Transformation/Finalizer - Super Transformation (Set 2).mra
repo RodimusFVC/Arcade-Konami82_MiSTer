@@ -39,6 +39,18 @@
         <dip name="Service Mode" bits="18" ids="Off,On" values="1,0"/>
     </switches>
 
+    <!-- Index 1: Config -->
+    <rom index="1">
+        <part>
+            19 90 00 00 FF FF FF FF 7A FF 80 80 80 00 01 02
+            11 12 16 13 14 00 00 00 03 04 01 02 05 06 00 00
+            0B 0C 09 0A 0D 0E 00 00 00 00 00 00 00 00 00 00
+            00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+            00 00 00 00 00 00 06 00 00 00 00 0C 06 00 00 00
+            A2 A2 A2 A2 A2 A2 C6 C6 C6 C6 C6 C6 BF FF FF FF
+        </part>
+    </rom>
+
     <!-- Index 0: ROM -->
     <rom index="0" md5="none" zip="finalizra.zip|finalizr.zip">
         <part crc="c056d710" name="523h04.5e" offset="0x0" length="0x2000"/>
@@ -66,18 +78,6 @@
         <part crc="7d464e5c" name="1.9c"/>
         <part crc="383dc94e" name="2.12c"/>
         <part crc="ce177f6e" name="3.13c"/>
-    </rom>
-
-    <!-- Index 1: Config -->
-    <rom index="1">
-        <part>
-            19 90 00 00 FF FF FF FF 7A FF 80 80 80 00 01 02
-            11 12 16 13 14 00 00 00 03 04 01 02 05 06 00 00
-            0B 0C 09 0A 0D 0E 00 00 00 00 00 00 00 00 00 00
-            00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
-            00 00 00 00 00 00 06 00 00 00 00 0C 06 00 00 00
-            A2 A2 A2 A2 A2 A2 C6 C6 C6 C6 C6 C6 BF FF FF FF
-        </part>
     </rom>
 
     <!-- Index 3: Hiscore -->

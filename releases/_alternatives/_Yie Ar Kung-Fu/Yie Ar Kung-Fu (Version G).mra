@@ -40,6 +40,18 @@
         <dip name="Service Mode" bits="18" ids="Off,On" values="1,0"/>
     </switches>
 
+    <!-- Index 1: Config -->
+    <rom index="1">
+        <part>
+            14 00 00 00 FF FF FF FF 5B FF 80 80 80 00 01 02
+            11 12 16 13 14 00 00 00 03 04 01 02 05 06 07 00
+            0B 0C 09 0A 0D 0E 0F 00 00 00 00 00 00 00 00 00
+            00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+            0C 00 04 00 00 00 00 00 00 00 00 00 00 0E 00 00
+            CF CF CF CF CF CF CF CF F2 F2 F2 F2 F0 F0 DF FF
+        </part>
+    </rom>
+
     <!-- Index 0: ROM -->
     <rom index="0" md5="none" zip="yiearg.zip|yiear.zip">
         <part crc="45109b29" name="407_d05.16h" offset="0x0" length="0x2000"/>
@@ -59,18 +71,6 @@
         <part crc="f75a1539" name="407_c09.8b"/>
         <part repeat="0x6000">00</part>
         <part crc="c283d71f" name="407c10.1g"/>
-    </rom>
-
-    <!-- Index 1: Config -->
-    <rom index="1">
-        <part>
-            14 00 00 00 FF FF FF FF 5B FF 80 80 80 00 01 02
-            11 12 16 13 14 00 00 00 03 04 01 02 05 06 07 00
-            0B 0C 09 0A 0D 0E 0F 00 00 00 00 00 00 00 00 00
-            00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
-            0C 00 04 00 00 00 00 00 00 00 00 00 00 0E 00 00
-            CF CF CF CF CF CF CF CF F2 F2 F2 F2 F0 F0 DF FF
-        </part>
     </rom>
 
     <remark>Yie Ar Kung-Fu (Version G) (Konami)</remark>

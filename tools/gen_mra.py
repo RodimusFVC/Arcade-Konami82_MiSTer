@@ -1466,17 +1466,18 @@ def mra(g, games, segs, build_inputs, with_art=False):
 {dip_lines}
     </switches>
 
-    <!-- Index 0: 8K ROM banks (rtl/konami82_board.sv), PROMs at their window address in {BOARD_FILE[variant]} -->
-    <rom index="0" md5="none" zip="{zipname}">
-{part_lines(banked)}
-    </rom>
-{sdram}
     <!-- Index 1: board variant, flags, input map, ROM bank map (see Arcade-Konami82.sv) -->
     <rom index="1">
         <part>
 {cfg_rows}
         </part>
     </rom>
+
+    <!-- Index 0: 8K ROM banks (rtl/konami82_board.sv), PROMs at their window address in {BOARD_FILE[variant]} -->
+    <rom index="0" md5="none" zip="{zipname}">
+{part_lines(banked)}
+    </rom>
+{sdram}
 {hiscore_xml(g)}{art_xml(art_zip(g, games), g["rot"], {t: port_default(f) for t, f in ports.items()}) if with_art else ""}
     <remark>{remark(g)}</remark>
     <mratimestamp>20261015000000</mratimestamp>
@@ -1517,7 +1518,13 @@ def safe(name):
     return re.sub(r'\s*/\s*', " - ", re.sub(r'[\\:*"<>|]', "-", name))
 
 
+# {set: MRA file name} at the release root, overriding the derived name when another core ships the same title
+FILE_NAME = {"gberet": "Green Beret (Konami)"}         # Irem's 1980 Green Beret is in the IremM10 core
+
+
 def out_path(root, g, games):
+    if g["name"] in FILE_NAME:
+        return root / f"{FILE_NAME[g['name']]}.mra"
     if g["parent"] is None:
         return root / f"{safe(display_name(g))}.mra"
     parent_title = display_name(games[g["parent"]]) if g["parent"] in games else title_case(clean_title(g["desc"]))

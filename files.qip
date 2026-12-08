@@ -43,11 +43,7 @@ set_global_assignment -name SYSTEMVERILOG_FILE rtl/rodimus/m6809sv/m6809sv_core.
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/rodimus/m6809sv/m6809sv.sv
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/rodimus/ay8910sv/ay8910sv.sv
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/rodimus/ay8910sv/ay8910sv_fleet.sv
-set_global_assignment -name VERILOG_FILE rtl/sound/jt89/hdl/jt89.v
-set_global_assignment -name VERILOG_FILE rtl/sound/jt89/hdl/jt89_noise.v
-set_global_assignment -name VERILOG_FILE rtl/sound/jt89/hdl/jt89_vol.v
-set_global_assignment -name VERILOG_FILE rtl/sound/jt89/hdl/jt89_mixer.v
-set_global_assignment -name VERILOG_FILE rtl/sound/jt89/hdl/jt89_tone.v
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/rodimus/sn76489sv/sn76489sv.sv
 
 set_global_assignment -name VERILOG_FILE rtl/mister_custom/pause.v
 set_global_assignment -name VERILOG_FILE rtl/mister_custom/hiscore.v
